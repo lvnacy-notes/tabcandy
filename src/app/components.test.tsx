@@ -336,6 +336,11 @@ describe('ClusterRow', () => {
 	});
 
 	it('allows a drop only while a file or tab is being dragged', () => {
+		/**
+		 * Finds the Cluster A header.
+		 *
+		 * @returns The header.
+		 */
 		const header = (): HTMLElement => screen.getByRole(
 			'button', 
 			{ name: /Cluster A/ }

@@ -11,6 +11,8 @@ export class TabCandyView extends ReactItemView {
 	protected readonly hostClass = 'tabcandy';
 
 	/**
+	 * Creates the new-tab view.
+	 *
 	 * @param settingsStore - Store holding the settings.
 	 * @param leaf - The leaf hosting the view.
 	 */
@@ -23,22 +25,38 @@ export class TabCandyView extends ReactItemView {
 		this.navigation = true;
 	}
 
-	/** @returns The tab's title. */
+	/**
+	 * Gets the tab's title.
+	 *
+	 * @returns The title.
+	 */
 	getDisplayText() {
 		return 'New tab';
 	}
 
-	/** @returns The tab's icon id; empty for none. */
+	/**
+	 * Gets the tab's icon.
+	 *
+	 * @returns The icon id; empty for none.
+	 */
 	getIcon() {
 		return '';
 	}
 
-	/** @returns The view type id. */
+	/**
+	 * Gets the view type.
+	 *
+	 * @returns The view type id.
+	 */
 	getViewType() {
 		return TAB_CANDY_VIEW_TYPE;
 	}
 
-	/** @returns The new-tab app. */
+	/**
+	 * Builds the new-tab app.
+	 *
+	 * @returns The app element.
+	 */
 	protected renderApp() {
 		return <ReactApp
 			app = { this.app }

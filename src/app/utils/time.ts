@@ -1,7 +1,11 @@
+/** @file Formats the time and the time-of-day greeting shown on the new tab. */
 import { TIME_FORMAT } from '../../types';
 
 /**
- * Returns the current time in a 00:00 format, either 12-hour or 24-hour
+ * Formats the current time as `H:mm` in 12-hour format or `HH:mm` in 24-hour format.
+ *
+ * @param timeFormat - The clock format.
+ * @returns The formatted time.
  */
 export const getTime = (timeFormat: TIME_FORMAT) => {
 	const today = new Date();
@@ -29,8 +33,9 @@ export const getTime = (timeFormat: TIME_FORMAT) => {
 };
 
 /**
- * Depending on the time of the day, returns a greeting like "Good morning"
- * @returns
+ * Gets the greeting for the current hour: evening from 18:00 to 04:59, afternoon from 12:00, otherwise morning.
+ *
+ * @returns The greeting, such as "Good morning".
  */
 export const getTimeOfDayGreeting = () => {
 	const hours = new Date().getHours();

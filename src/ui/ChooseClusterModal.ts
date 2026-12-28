@@ -17,6 +17,8 @@ export default class ChooseClusterModal extends Modal {
 	_selectedId: string;
 
 	/**
+	 * Creates the modal.
+	 *
 	 * @param app - The Obsidian app.
 	 * @param clusters - The Clusters to choose from; the first is selected.
 	 * @param onSubmit - Called with the chosen Cluster's id when the user confirms.

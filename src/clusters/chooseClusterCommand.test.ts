@@ -59,6 +59,13 @@ describe('buildChooseClusterCommand', () => {
 	it('offers the candidates with the action and title, only when run', () => {
 		const offered: string[][] = [];
 		const labels: unknown[] = [];
+		/**
+		 * Records the Clusters and labels the prompt is given.
+		 *
+		 * @param clusters - The Clusters offered.
+		 * @param _onSubmit - Called with the choice.
+		 * @param options - The prompt labels.
+		 */
 		const prompt: PromptForClusterChoice = (clusters, _onSubmit, options) => {
 			offered.push(clusters.map((cluster) => cluster.id));
 			labels.push(options);

@@ -1,3 +1,4 @@
+/** @file Tab navigation: closing, duplicate detection, cycling and the closed-tabs ring. */
 import {
 	App,
 	EventRef,
@@ -11,16 +12,16 @@ import {
 	TabRecord
 } from '../types';
 
-// One snapshot per live, worth-remembering leaf, refreshed continuously so
-// there's always something to record if the leaf closes.
+/** The latest snapshot of each live leaf worth remembering. */
 const snapshots = new Map<WorkspaceLeaf, ClosedTabEntry>();
 
-// Closed tabs, oldest first.
+/** The closed tabs, oldest first. */
 const closedTabsRing: ClosedTabEntry[] = [];
 
 /**
- * Closes every duplicate tab, keeping one survivor per duplicate set, and
- * reveals the survivor if the current tab was among those closed.
+ * Closes every duplicate tab, keeping one survivor per duplicate set. Reveals the survivor when the current tab was closed.
+ *
+ * @param app - The Obsidian app.
  */
 export function closeDuplicateTabs(app: App): void {
 	const plan = planDuplicateClosures(
@@ -39,13 +40,11 @@ export function closeDuplicateTabs(app: App): void {
 }
 
 /**
- * Closes every root leaf `shouldClose` selects, except a pinned leaf or one
- * whose state can't be read - those are never offered to `shouldClose` at
- * all. Leaves are collected up front, before anything is detached, so
- * closing one leaf can't change which others get considered.
+ * Closes every root leaf `shouldClose` selects, except pinned leaves and leaves whose state can't be read. Leaves are collected before any is closed.
  *
- * When `remember` is false, each closed leaf is passed to forgetLeaf()
- * before being detached.
+ * @param app - The Obsidian app.
+ * @param shouldClose - Tests a leaf and its view state.
+ * @param remember - Whether the closed leaves are recorded for reopening.
  */
 export function closeLeaves(
 	app: App,
@@ -77,9 +76,9 @@ export function closeLeaves(
 }
 
 /**
- * Closes every tab except the current one. The current tab is resolved via
- * getMostRecentLeaf(); if that returns null, or returns a leaf that isn't
- * a root leaf, nothing is closed.
+ * Closes every tab except the most recent one. Closes nothing when there is no most recent root leaf.
+ *
+ * @param app - The Obsidian app.
  */
 export function closeOtherTabs(app: App): void {
 	const current = app.workspace.getMostRecentLeaf();
@@ -94,7 +93,11 @@ export function closeOtherTabs(app: App): void {
 }
 
 /**
- * Closes every tab whose file lives under the given folder.
+ * Closes every tab whose file is in a folder.
+ *
+ * @param app - The Obsidian app.
+ * @param folderPath - Vault-relative folder path; empty is the vault root.
+ * @param recursive - Whether files in descendant folders count.
  */
 export function closeTabsInFolder(
 	app: App,
@@ -116,12 +119,12 @@ export function closeTabsInFolder(
 }
 
 /**
- * If a root leaf other than `host` already has `path` open, switches focus
- * to it and returns true. Otherwise returns false and leaves the workspace
- * untouched. Matches by file path only, regardless of view type, and takes
- * the first match in iterateRootLeaves() order - deliberately looser than
- * toTabRecord()'s type-plus-path duplicate key, since this only moves
- * focus rather than destroying a tab.
+ * Focuses the first root leaf other than `host` that shows a file, whatever its view type.
+ *
+ * @param app - The Obsidian app.
+ * @param path - Vault-relative path of the file.
+ * @param host - The leaf to skip.
+ * @returns True when a leaf was focused; false leaves the workspace untouched.
  */
 export function focusOpenLeaf(
 	app: App,
@@ -140,17 +143,21 @@ export function focusOpenLeaf(
 }
 
 /**
- * Removes a leaf's snapshot, so closing it afterward is not recorded.
+ * Removes a leaf's snapshot so closing it is not recorded.
+ *
+ * @param leaf - The leaf.
  */
 function forgetLeaf(leaf: WorkspaceLeaf): void {
 	snapshots.delete(leaf);
 }
 
 /**
- * Returns the element adjacent to `current` in `leaves`, wrapping around at
- * either end. Returns null when `current` isn't in the list (nothing to
- * cycle from) or the list has fewer than two elements (nothing to cycle
- * to).
+ * Gets the element next to `current`, wrapping at either end.
+ *
+ * @param leaves - The elements, in order.
+ * @param current - The element to start from.
+ * @param direction - `1` for the next element, `-1` for the previous.
+ * @returns The adjacent element, or null when `current` isn't in the list or the list has fewer than two elements.
  */
 export function getAdjacentLeaf<T>(
 	leaves: T[],
@@ -165,16 +172,19 @@ export function getAdjacentLeaf<T>(
 }
 
 /**
- * The closed-tabs ring, newest first.
+ * Lists the closed tabs.
+ *
+ * @returns The closed tabs, newest first.
  */
 export function getClosedTabs(): readonly ClosedTabEntry[] {
 	return [...closedTabsRing].reverse();
 }
 
 /**
- * A leaf's file path, or null if it has none or its state can't be read.
- * A one-line wrapper around getViewStateFilePath() for callers that only
- * have a leaf, not an already-read view state.
+ * Gets the file path of a leaf's view.
+ *
+ * @param leaf - The leaf.
+ * @returns The path, or null when the view has no file or its state can't be read.
  */
 function getLeafFilePath(leaf: WorkspaceLeaf): string | null {
 	const viewState = readViewState(leaf);
@@ -182,8 +192,10 @@ function getLeafFilePath(leaf: WorkspaceLeaf): string | null {
 }
 
 /**
- * Collects every root leaf (a tab, as opposed to a sidebar panel) currently
- * open in the workspace.
+ * Lists the root leaves, the tabs as opposed to sidebar panels.
+ *
+ * @param app - The Obsidian app.
+ * @returns The leaves.
  */
 function getRootLeaves(app: App): WorkspaceLeaf[] {
 	const leaves: WorkspaceLeaf[] = [];
@@ -194,10 +206,10 @@ function getRootLeaves(app: App): WorkspaceLeaf[] {
 }
 
 /**
- * Returns the file path a view state points at, or null if it doesn't
- * point at a file. Reads the `state.file` convention shared by markdown,
- * canvas, PDF, and most other file-backed views, without importing any of
- * their specific types.
+ * Gets the file path in a view state's `state.file`.
+ *
+ * @param viewState - The view state.
+ * @returns The path, or null when the state holds none.
  */
 export function getViewStateFilePath(viewState: ViewState): string | null {
 	const { file } = viewState.state ?? {};
@@ -205,13 +217,10 @@ export function getViewStateFilePath(viewState: ViewState): string | null {
 }
 
 /**
- * Moves focus to the next (`1`) or previous (`-1`) tab, walking every root
- * leaf in iterateRootLeaves() order and wrapping at both ends. The current
- * tab is resolved via getMostRecentLeaf(); if that returns null, or a leaf
- * outside the root leaves, nothing happens - getAdjacentLeaf() already
- * returns null for a `current` that isn't in the list, so there's no need
- * to check root-leaf membership separately here the way closeOtherTabs()
- * does.
+ * Focuses the tab next to the most recent one among the root leaves, wrapping at either end. Does nothing when there is no most recent leaf or it isn't a root leaf.
+ *
+ * @param app - The Obsidian app.
+ * @param direction - `1` for the next tab, `-1` for the previous.
  */
 export function goToAdjacentTab(app: App, direction: 1 | -1): void {
 	const current = app.workspace.getMostRecentLeaf();
@@ -233,17 +242,22 @@ export function goToAdjacentTab(app: App, direction: 1 | -1): void {
 }
 
 /**
- * Whether a view state belongs to a linked group - present and non-null,
- * regardless of its runtime shape.
+ * Tests whether a view state belongs to a linked group.
+ *
+ * @param viewState - The view state.
+ * @returns True when its `group` is set.
  */
 function isLinked(viewState: ViewState): boolean {
 	return viewState.group !== undefined && viewState.group !== null;
 }
 
 /**
- * Whether a file path falls under a folder. In recursive mode this
- * includes every descendant folder; otherwise it only matches files
- * directly inside the folder. `folderPath === ''` means the vault root.
+ * Tests whether a file path falls under a folder.
+ *
+ * @param filePath - Vault-relative path of the file.
+ * @param folderPath - Vault-relative folder path; empty is the vault root.
+ * @param recursive - Whether files in descendant folders count; otherwise only direct children do.
+ * @returns True when the path is under the folder.
  */
 export function isUnderFolder(
 	filePath: string,
@@ -265,18 +279,19 @@ export function isUnderFolder(
 }
 
 /**
- * Whether a view state is worth keeping a snapshot of. Tab Candy's own view
- * and an empty pane are excluded, since reopening either isn't meaningful.
+ * Tests whether a view state is worth recording for reopening. The Tab Candy view and empty panes are not.
+ *
+ * @param viewState - The view state.
+ * @returns True when it is worth recording.
  */
 function isWorthRemembering(viewState: ViewState): boolean {
 	return viewState.type !== TAB_CANDY_VIEW_TYPE && viewState.type !== 'empty';
 }
 
 /**
- * Diffs the current root leaves against the snapshot cache: any leaf with
- * a snapshot that's no longer in the tree has closed, so its snapshot is
- * pushed to the ring. Runs before refreshing so a leaf that just closed is
- * compared against its state from before the close, not after.
+ * Records the snapshot of every leaf that has left the root leaves, then refreshes the snapshots of the rest.
+ *
+ * @param app - The Obsidian app.
  */
 function onLayoutChange(app: App): void {
 	const current = new Set<WorkspaceLeaf>();
@@ -298,14 +313,11 @@ function onLayoutChange(app: App): void {
 }
 
 /**
- * Groups records by key and decides which leaf in each duplicate set
- * survives:
- *   1. A protected leaf, if the set has one. Every unprotected leaf in the
- *      set is closed.
- *   2. Otherwise the current leaf, if it is in the set.
- *   3. Otherwise the first leaf in the set.
- * `reveal` is only set when the current leaf itself was closed, pointing
- * at the surviving copy from its set.
+ * Decides which leaves of each duplicate set to close. The survivor is the protected leaf if there is one (then every unprotected leaf closes), otherwise the current leaf if it is in the set, otherwise the first. `reveal` is the survivor of the current leaf's set when the current leaf is closed.
+ *
+ * @param records - The tab records.
+ * @param current - The current leaf.
+ * @returns The leaves to close and the leaf to reveal.
  */
 export function planDuplicateClosures(
 	records: TabRecord[],
@@ -357,8 +369,10 @@ export function planDuplicateClosures(
 }
 
 /**
- * Appends an entry to a closed-tabs ring, dropping the oldest entries past
- * CLOSED_TABS_LIMIT.
+ * Appends an entry to a closed-tabs ring, dropping the oldest entries past `CLOSED_TABS_LIMIT`.
+ *
+ * @param ring - The ring, oldest first.
+ * @param entry - The entry.
  */
 export function pushClosedTab(ring: ClosedTabEntry[], entry: ClosedTabEntry): void {
 	ring.push(entry);
@@ -368,10 +382,10 @@ export function pushClosedTab(ring: ClosedTabEntry[], entry: ClosedTabEntry): vo
 }
 
 /**
- * Reads a leaf's view state, returning null instead of throwing if it
- * can't be read. Callers treat null the same as "leave this leaf alone" -
- * a leaf whose state can't be read is never closed and never treated as
- * safe to act on.
+ * Reads a leaf's view state.
+ *
+ * @param leaf - The leaf.
+ * @returns The state, or null when it can't be read.
  */
 function readViewState(leaf: WorkspaceLeaf): ViewState | null {
 	try {
@@ -382,9 +396,10 @@ function readViewState(leaf: WorkspaceLeaf): ViewState | null {
 }
 
 /**
- * Starts tracking closed tabs: seeds a snapshot for every leaf once the
- * workspace is ready, then keeps snapshots current as leaves open, close,
- * or navigate in place.
+ * Starts tracking closed tabs once the workspace is ready: snapshots every leaf, then keeps the snapshots current on layout, active-leaf and file-open events.
+ *
+ * @param app - The Obsidian app.
+ * @param registerEvent - Registers each listener with the owning component.
  */
 export function registerTabTracking(
 	app: App,
@@ -407,15 +422,19 @@ export function registerTabTracking(
 	});
 }
 
+/**
+ * Refreshes the snapshot of every root leaf.
+ *
+ * @param app - The Obsidian app.
+ */
 function refreshAllSnapshots(app: App): void {
 	app.workspace.iterateRootLeaves(refreshSnapshot);
 }
 
 /**
- * Refreshes a live leaf's snapshot from its current state. Drops the
- * snapshot if the leaf has become not worth remembering, and leaves an
- * existing snapshot untouched (rather than dropping it) if the leaf's
- * state can't be read right now.
+ * Refreshes a leaf's snapshot from its current state. Drops it when the leaf is not worth remembering, and keeps it when the state can't be read.
+ *
+ * @param leaf - The leaf.
  */
 function refreshSnapshot(leaf: WorkspaceLeaf): void {
 	const viewState = readViewState(leaf);
@@ -439,8 +458,9 @@ function refreshSnapshot(leaf: WorkspaceLeaf): void {
 }
 
 /**
- * Removes an entry from the closed-tabs ring by reference. Removing an
- * entry that isn't in the ring does nothing.
+ * Removes an entry from the closed-tabs ring by reference. Does nothing when it isn't in the ring.
+ *
+ * @param entry - The entry.
  */
 export function removeClosedTab(entry: ClosedTabEntry): void {
 	const index = closedTabsRing.indexOf(entry);
@@ -453,9 +473,11 @@ export function removeClosedTab(entry: ClosedTabEntry): void {
 }
 
 /**
- * Reopens a closed tab's entry, removing it from the ring first so it
- * can't be reopened twice. Reopens into `target` if given, otherwise into
- * a new tab.
+ * Reopens a closed tab, removing its entry from the ring first.
+ *
+ * @param app - The Obsidian app.
+ * @param entry - The entry.
+ * @param target - The leaf to reopen into; a new tab when omitted.
  */
 export async function reopenClosedTab(
 	app: App,
@@ -472,8 +494,9 @@ export async function reopenClosedTab(
 }
 
 /**
- * Reopens the most recently closed tab into a new tab. Does nothing when
- * the ring is empty.
+ * Reopens the newest closed tab in a new tab. Does nothing when none was closed.
+ *
+ * @param app - The Obsidian app.
  */
 export function reopenLastClosedTab(app: App): void {
 	const [newest] = getClosedTabs();
@@ -486,13 +509,19 @@ export function reopenLastClosedTab(app: App): void {
 }
 
 /**
- * Clears both tracking structures.
+ * Clears the snapshots and the closed-tabs ring.
  */
 export function resetTabTrackingState(): void {
 	snapshots.clear();
 	closedTabsRing.length = 0;
 }
 
+/**
+ * Builds the duplicate-detection record of a leaf. Its key is the view type and file path, or null without a file. A leaf that is pinned, linked or unreadable is protected.
+ *
+ * @param leaf - The leaf.
+ * @returns The record.
+ */
 export function toTabRecord(leaf: WorkspaceLeaf): TabRecord {
 	const viewState = readViewState(leaf);
 	if (viewState === null) {

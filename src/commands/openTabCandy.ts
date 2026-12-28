@@ -1,3 +1,4 @@
+/** @file The command that opens the Tab Candy new-tab view. */
 import type { Command } from 'obsidian';
 import { activateView } from '../obsidian/newTabHijack';
 import type { CommandDependencies } from '../types';

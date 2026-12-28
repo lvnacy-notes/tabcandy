@@ -1,3 +1,4 @@
+/** @file The close-duplicate-tabs command. */
 import type { Command } from 'obsidian';
 import { closeDuplicateTabs } from '../tabs/tabNavigation';
 import type { CommandDependencies } from '../types';

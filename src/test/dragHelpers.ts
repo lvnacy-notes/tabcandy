@@ -1,7 +1,6 @@
 /** @file Helpers for firing drag events in tests. */
 import { App } from 'obsidian';
 
-
 /**
  * Builds a data transfer that holds what is set on it, for events fired in jsdom.
  *
@@ -10,6 +9,11 @@ import { App } from 'obsidian';
 export function buildDataTransfer(): DataTransfer {
 	const data = new Map<string, string>();
 	return {
+		/**
+		 * Lists the types that were set.
+		 *
+		 * @returns The types.
+		 */
 		get types(): string[] {
 			return [...data.keys()];
 		},

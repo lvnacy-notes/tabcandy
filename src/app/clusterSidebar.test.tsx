@@ -68,6 +68,8 @@ vi.mock('../obsidian/clusterOpenClose', () => ({
 /** Replaces the resolve modal with one that records its arguments and opens nothing. */
 vi.mock('../ui/ResolveMissingModal', () => ({default: class {
 	/**
+	 * Records the constructor arguments.
+	 *
 	 * @param args - The arguments the sidebar passed.
 	 */
 	constructor(...args: unknown[]) {

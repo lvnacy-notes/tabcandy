@@ -1,3 +1,4 @@
+/** @file The command that moves to the previous tab across groups. */
 import type { Command } from 'obsidian';
 import { goToAdjacentTab } from '../tabs/tabNavigation';
 import type { CommandDependencies } from '../types';

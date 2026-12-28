@@ -48,6 +48,7 @@ import {
  * @param props.app - The Obsidian app.
  * @param props.settingsStore - Store holding the settings.
  * @param props.leaf - The leaf hosting this page.
+ * @returns The new tab page.
  */
 export default function App({
 	app,

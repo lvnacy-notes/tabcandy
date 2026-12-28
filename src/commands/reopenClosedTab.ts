@@ -1,3 +1,4 @@
+/** @file The command that reopens the most recently closed tab. */
 import type { Command } from 'obsidian';
 import { reopenLastClosedTab } from '../tabs/tabNavigation';
 import type { CommandDependencies } from '../types';

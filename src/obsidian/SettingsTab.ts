@@ -48,7 +48,9 @@ export default class TabCandySettingTab extends PluginSettingTab {
 	private readonly debouncedUpdateSettings: (patch: Partial<TabCandySettings>) => void;
 
 	/**
-	 * @param app - The Obsidian app instance.
+	 * Creates the settings tab.
+	 *
+	 * @param app - The Obsidian app.
 	 * @param plugin - The owning plugin, used to reach the settings store.
 	 */
 	constructor(app: App, plugin: TabCandyPlugin) {
@@ -102,11 +104,11 @@ export default class TabCandySettingTab extends PluginSettingTab {
 	}
 
 	/**
-	 * Writes a control's value through the store. Debounced keys are written
-	 * after a pause; all others save at once and re-render the tab.
+	 * Writes a control's value through the store. Debounced keys are written after a pause; all others save at once and re-render the tab.
 	 *
 	 * @param key - The settings field the control is bound to.
 	 * @param value - The new value.
+	 * @returns The pending save, or nothing for a debounced key.
 	 */
 	setControlValue(
 		key: keyof TabCandySettings,
@@ -159,7 +161,6 @@ export default class TabCandySettingTab extends PluginSettingTab {
 	 * @returns The two settings pages.
 	 */
 	getSettingDefinitions(): SettingDefinitionItem<keyof TabCandySettings>[] {
-		// Lists only the recorded background files that still exist.
 		const existingManualBackgroundFiles = filterExistingFiles(
 			this.app,
 			this.plugin.settings.manualBackgroundFiles
@@ -255,7 +256,6 @@ export default class TabCandySettingTab extends PluginSettingTab {
 				items: existingBackgroundFiles.map((filePath) => ({
 					name: '',
 					render: (setting: Setting, group: SettingGroup) => {
-						// Lays the rows out as a grid.
 						group.listEl.addClass('tabcandy-settings-localbackgrounds-grid');
 						setting.settingEl.addClass('tabcandy-settings-localbackgrounds-background');
 						setting.controlEl.createEl('img', {
@@ -277,7 +277,6 @@ export default class TabCandySettingTab extends PluginSettingTab {
 				addItem: {
 					name: 'Add vault image',
 					action: () => {
-						// Appends the picked image to the manual backgrounds.
 						new ChooseImageSuggestModal(this.app, (result) => {
 							if (this.plugin.settings.manualBackgroundFiles.includes(result.path)) {
 								return;
@@ -294,7 +293,6 @@ export default class TabCandySettingTab extends PluginSettingTab {
 					},
 				},
 				onDelete: (index) => {
-					// Removes the image at `index` of the listed backgrounds.
 					const filePath = existingManualBackgroundFiles[index];
 					if (!filePath) {return;}
 					void this.updateSettings(
@@ -306,7 +304,6 @@ export default class TabCandySettingTab extends PluginSettingTab {
 				items: existingManualBackgroundFiles.map((filePath) => ({
 					name: '',
 					render: (setting: Setting, group: SettingGroup) => {
-						// Lays the rows out as a grid.
 						group.listEl.addClass('tabcandy-settings-localbackgrounds-grid');
 						setting.settingEl.addClass('tabcandy-settings-localbackgrounds-background');
 						setting.controlEl.createEl('img', {

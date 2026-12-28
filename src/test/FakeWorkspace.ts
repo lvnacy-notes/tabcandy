@@ -20,6 +20,8 @@ export default class FakeWorkspace extends WorkspaceMock {
 	private mostRecentLeafOverride: WorkspaceLeafMock | null | undefined = undefined;
 
 	/**
+	 * Creates the workspace.
+	 *
 	 * @param app - The mock app.
 	 * @param containerEl - The workspace's container element.
 	 */

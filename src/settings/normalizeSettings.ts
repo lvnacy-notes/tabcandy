@@ -216,7 +216,6 @@ function normalizeCluster(id: string, raw: unknown): TabCandyCluster | null {
 	const cluster: TabCandyCluster = {
 		id,
 		name: typeof raw.name === 'string' ? raw.name : UNTITLED_CLUSTER_NAME,
-		// Non-string entries are dropped individually.
 		members: Array.isArray(raw.members)
 			? raw.members.filter((member): member is string => typeof member === 'string')
 			: [],

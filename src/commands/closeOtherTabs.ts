@@ -1,3 +1,4 @@
+/** @file The close-other-tabs command. */
 import type { Command } from 'obsidian';
 import { closeOtherTabs } from '../tabs/tabNavigation';
 import type { CommandDependencies } from '../types';

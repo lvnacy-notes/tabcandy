@@ -1,3 +1,4 @@
+/** @file Tests for reading, syncing and pruning background image files. */
 import { TFile } from 'obsidian';
 import {
 	describe,

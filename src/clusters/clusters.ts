@@ -259,6 +259,12 @@ export function reorderMember(
 		id,
 		(cluster) => {
 			const lastIndex = cluster.members.length - 1;
+			/**
+			 * Tests whether a number is an index of the members.
+			 *
+			 * @param index - The number.
+			 * @returns True when `index` is an integer from 0 to the last index.
+			 */
 			const isValidIndex = (index: number): boolean =>
 				Number.isInteger(index) && index >= 0 && index <= lastIndex;
 			if (!isValidIndex(fromIndex) || !isValidIndex(toIndex) || fromIndex === toIndex) {
@@ -296,20 +302,14 @@ export function setLayoutSnapshot(
 	id: string,
 	layoutSnapshot: Record<string, unknown>
 ): TabCandyClusters {
-	if (!hasCluster(
+	return patchCluster(
 		clusters,
-		id
-	)) {
-		return clusters;
-	}
-
-	return {
-		...clusters,
-		[id]: {
-			...clusters[id],
+		id,
+		(cluster) => ({
+			...cluster,
 			layoutSnapshot
-		},
-	};
+		})
+	);
 }
 
 /**
@@ -325,20 +325,14 @@ export function touchCluster(
 	id: string,
 	now: number = Date.now()
 ): TabCandyClusters {
-	if (!hasCluster(
+	return patchCluster(
 		clusters,
-		id
-	)) {
-		return clusters;
-	}
-
-	return {
-		...clusters,
-		[id]: {
-			...clusters[id],
+		id,
+		(cluster) => ({
+			...cluster,
 			lastTouchedAt: now
-		},
-	};
+		})
+	);
 }
 
 /**
@@ -633,35 +627,30 @@ export function updateCluster(
 	id: string,
 	details: ClusterDraft
 ): TabCandyClusters {
-	if (!hasCluster(
+	return patchCluster(
 		clusters,
-		id
-	)) {
-		return clusters;
-	}
-
-	const current = clusters[id];
-	const name = details.name.trim() === '' ? UNTITLED_CLUSTER_NAME : details.name;
-	const flavor = isHexColor(details.flavor) ? details.flavor : undefined;
-	if (name === current.name && flavor === current.flavor) {
-		return clusters;
-	}
-
-	const {
-		flavor: _previous,
-		...rest
-	} = current;
-	return {
-		...clusters,
-		[id]: flavor === undefined
-			? {
-				...rest,
-				name
+		id,
+		(current) => {
+			const name = details.name.trim() === '' ? UNTITLED_CLUSTER_NAME : details.name;
+			const flavor = isHexColor(details.flavor) ? details.flavor : undefined;
+			if (name === current.name && flavor === current.flavor) {
+				return null;
 			}
-			: {
-				...rest,
-				name,
-				flavor
-			}
-	};
+
+			const {
+				flavor: _previous,
+				...rest
+			} = current;
+			return flavor === undefined
+				? {
+					...rest,
+					name
+				}
+				: {
+					...rest,
+					name,
+					flavor
+				};
+		}
+	);
 }

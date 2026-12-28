@@ -14,6 +14,8 @@ export class ClusterSidebarView extends ReactItemView {
 	protected readonly hostClass = 'tabcandy-sidebar';
 
 	/**
+	 * Creates the sidebar view.
+	 *
 	 * @param dependencies - What the sidebar needs from the plugin.
 	 * @param leaf - The leaf hosting the view.
 	 */
@@ -25,22 +27,38 @@ export class ClusterSidebarView extends ReactItemView {
 		this.dependencies = dependencies;
 	}
 
-	/** @returns The view's title. */
+	/**
+	 * Gets the view's title.
+	 *
+	 * @returns The title.
+	 */
 	getDisplayText() {
 		return 'Clusters';
 	}
 
-	/** @returns The view's icon id. */
+	/**
+	 * Gets the view's icon.
+	 *
+	 * @returns The icon id.
+	 */
 	getIcon() {
 		return 'layers';
 	}
 
-	/** @returns The view type id. */
+	/**
+	 * Gets the view type.
+	 *
+	 * @returns The view type id.
+	 */
 	getViewType() {
 		return CLUSTER_SIDEBAR_VIEW_TYPE;
 	}
 
-	/** @returns The Cluster sidebar. */
+	/**
+	 * Builds the Cluster sidebar.
+	 *
+	 * @returns The sidebar element.
+	 */
 	protected renderApp() {
 		return <ClusterSidebar
 			app = { this.app }

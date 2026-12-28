@@ -21,6 +21,8 @@ export default class CreateClusterModal extends Modal {
 	_editing: boolean;
 
 	/**
+	 * Creates the modal.
+	 *
 	 * @param app - The Obsidian app.
 	 * @param onSubmit - Called with the entered details when the user confirms.
 	 * @param existing - The details of the Cluster being edited. Leave out to create one.

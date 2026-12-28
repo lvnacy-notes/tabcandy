@@ -1,9 +1,11 @@
+/** @file Modal that asks for a confirmation. */
 import {
 	Modal,
 	Setting,
 	App
 } from 'obsidian';
 
+/** Asks the user to confirm an action. */
 class ConfirmModal extends Modal {
 	_onConfirm: () => void;
 	_title: string;
@@ -11,6 +13,16 @@ class ConfirmModal extends Modal {
 	_confirmButtonText: string;
 	_cancelButtonText: string;
 
+	/**
+	 * Creates the modal.
+	 *
+	 * @param app - The Obsidian app.
+	 * @param onConfirm - Called when the user confirms.
+	 * @param title - Heading of the modal.
+	 * @param text - Body text.
+	 * @param confirmButtonText - Label of the confirm button.
+	 * @param cancelButtonText - Label of the cancel button.
+	 */
 	constructor(
 		app: App,
 		onConfirm: () => void,
@@ -28,6 +40,9 @@ class ConfirmModal extends Modal {
 		this._cancelButtonText = cancelButtonText;
 	}
 
+	/**
+	 * Renders the title, the text and the confirm and cancel buttons.
+	 */
 	onOpen() {
 		const { contentEl } = this;
 
@@ -58,6 +73,9 @@ class ConfirmModal extends Modal {
 			});
 	}
 
+	/**
+	 * Empties the modal.
+	 */
 	onClose() {
 		const { contentEl } = this;
 		contentEl.empty();

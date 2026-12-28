@@ -8,9 +8,9 @@ import {
 } from './newtab/backgrounds';
 import { syncQuotesFile } from './newtab/quotes';
 import { ClusterSidebarView } from './obsidian/ClusterSidebarView';
-import ReadingCompanion from './obsidian/ReadingCompanion';
 import { registerNewTabHijack } from './obsidian/newTabHijack';
 import { buildPrompts } from './obsidian/prompts';
+import ReadingCompanion from './obsidian/ReadingCompanion';
 import TabCandySettingTab from './obsidian/SettingsTab';
 import { registerStackedTabPanes } from './obsidian/stackedTabPanes';
 import { registerTabHeaderMenu } from './obsidian/tabHeaderMenu';
@@ -59,13 +59,11 @@ export async function startRuntime(plugin: TabCandyPlugin): Promise<void> {
 		settingsStore
 	);
 
-	// Drops manually added images deleted or renamed while the plugin wasn't running.
 	await pruneMissingManualBackgroundFiles(
 		app,
 		settingsStore
 	);
 
-	// Drops contrast cache entries whose image was deleted or edited while the plugin wasn't running.
 	await pruneStaleOverlayContrastCache(
 		app,
 		settingsStore

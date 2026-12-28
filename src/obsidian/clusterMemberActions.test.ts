@@ -18,10 +18,16 @@ import {
 const opened = vi.hoisted((): unknown[][] => []);
 
 vi.mock('../ui/ResolveMissingModal', () => ({ default: class {
+	/**
+	 * Records the constructor arguments.
+	 *
+	 * @param args - The arguments the modal is created with.
+	 */
 	constructor(...args: unknown[]) {
 		opened.push(args);
 	}
 
+	/** Does nothing. */
 	open(): void {}
 } }));
 

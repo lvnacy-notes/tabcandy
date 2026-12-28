@@ -1,3 +1,4 @@
+/** @file Tests for picking a random custom quote. */
 import {
 	describe,
 	expect,
@@ -7,6 +8,12 @@ import {
 import getQuote from './getQuote';
 import { CustomQuote } from '../../types';
 
+/**
+ * Builds a custom quote.
+ *
+ * @param overrides - Fields to override the defaults with.
+ * @returns The quote.
+ */
 function buildCustomQuote(overrides: Partial<CustomQuote> = {}): CustomQuote {
 	return {
 		text: 'A stitch in time saves nine.',

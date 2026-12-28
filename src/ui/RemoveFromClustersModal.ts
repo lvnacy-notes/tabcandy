@@ -13,6 +13,8 @@ export default class RemoveFromClustersModal extends Modal {
 	_selectedIds: Set<string> = new Set();
 
 	/**
+	 * Creates the modal.
+	 *
 	 * @param app - The Obsidian app.
 	 * @param clusters - The Clusters to choose from.
 	 * @param onSubmit - Called with the checked Clusters' ids when the user confirms.

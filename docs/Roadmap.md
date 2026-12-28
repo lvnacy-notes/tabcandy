@@ -15,7 +15,7 @@ The future of Tab Candy! Have ideas for additional features? Please raise an [is
 - **v1.1 — Shipped.** Markdown-based `fileQuotes` (vault-synced blockquote file, additive alongside manual custom quotes) is live.
 - **v1.2 — Shipped.** Style customization is live: tab-bar colors via the Style Settings community plugin, plus an auto-contrast overlay text option.
 - **v1.3 — Shipped.** Navigation conveniences Obsidian doesn't ship out of the box: acting on tabs that are already open (closing a group of them, searching just among them), a recently-closed-tabs stack, custom tab pane width, and more.
-- **v2.0 — Not started.** Scoped below. Tab identity & grouping: coloring a grouped tab's header itself, and whether that leans on v1.2's `variable-color` Style Settings mechanism or needs its own UI.
+- **v2.0 — In-progress.** Scoped below. Tab identity & grouping: coloring a grouped tab's header itself, and whether that leans on v1.2's `variable-color` Style Settings mechanism or needs its own UI.
 - **v2.1 — Not started.** Scoped below. Programmatic pin/unpin: rules that set and unset pins, plus a pin-by-default toggle, building on v2.0's tab-group work.
 - **v2.2 — Tentative, unconfirmed.** Scoped below. Standalone tab conveniences, currently just a mobile swipe gesture for switching tabs. Held until after v2.0; not committed to a release.
 - **v3.0 — Not started.** Scoped below. Creates an ordered, composable list of sections users can add, remove, and reorder.

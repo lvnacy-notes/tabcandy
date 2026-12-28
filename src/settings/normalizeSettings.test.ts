@@ -1,7 +1,4 @@
-/**
- * @file Tests for `normalizeSettings`: defaults for missing or malformed
- * data, per-type validation of every field, and version stamping.
- */
+/** @file Tests for `normalizeSettings`: defaults, per-field validation and version stamping. */
 import {
 	describe,
 	expect,
@@ -564,7 +561,12 @@ describe('normalizeSettings', () => {
 	});
 
 	describe('clusters', () => {
-		/** A fully populated, valid stored Cluster. */
+		/**
+		 * Builds a fully populated, valid stored Cluster.
+		 *
+		 * @param overrides - Fields to override.
+		 * @returns The stored Cluster.
+		 */
 		function storedCluster(overrides: Record<string, unknown> = {}) {
 			return {
 				id: 'a',

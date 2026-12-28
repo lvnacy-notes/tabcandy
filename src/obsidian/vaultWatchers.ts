@@ -98,17 +98,21 @@ export function registerClusterRenameWatcher(
 	settingsStore: SettingsStore,
 	registerEvent: (eventRef: EventRef) => void
 ): void {
-	registerEvent(app.vault.on('rename', (file, oldPath) => {
-		const { clusters } = settingsStore.get();
-		const next = replaceMemberPath(
-			clusters,
-			oldPath,
-			file.path
-		);
-		if (next !== clusters) {
-			void settingsStore.update({ clusters: next });
-		}
-	}));
+	watchVault(
+		app,
+		registerEvent,
+		{ onRename: (file, oldPath) => {
+			const { clusters } = settingsStore.get();
+			const next = replaceMemberPath(
+				clusters,
+				oldPath,
+				file.path
+			);
+			if (next !== clusters) {
+				void settingsStore.update({ clusters: next });
+			}
+		} }
+	);
 }
 
 /**
@@ -125,6 +129,12 @@ export function registerQuotesVaultWatcher(
 	settingsStore: SettingsStore,
 	registerEvent: (eventRef: EventRef) => void
 ): void {
+	/**
+	 * Tests whether a path is the configured quotes file.
+	 *
+	 * @param path - Vault-relative path.
+	 * @returns True when it is the quotes file.
+	 */
 	const isConfiguredQuotesFile = (path: string): boolean => {
 		const { quotesFilePath } = settingsStore.get();
 		return !!quotesFilePath && path === normalizePath(quotesFilePath);
@@ -137,26 +147,25 @@ export function registerQuotesVaultWatcher(
 		);
 	}, SYNC_DEBOUNCE_MS);
 
-	registerEvent(app.vault.on('create', (file) => {
-		if (isConfiguredQuotesFile(file.path)) {
-			debouncedSync();
+	watchVault(
+		app,
+		registerEvent,
+		{
+			onChange: (file) => {
+				if (isConfiguredQuotesFile(file.path)) {
+					debouncedSync();
+				}
+			},
+			onDelete: (file) => {
+				if (isConfiguredQuotesFile(file.path)) {
+					void settingsStore.update({ fileQuotes: [] });
+				}
+			},
+			onRename: (file, oldPath) => {
+				if (isConfiguredQuotesFile(oldPath)) {
+					void settingsStore.update({ quotesFilePath: file.path });
+				}
+			},
 		}
-	}));
-
-	registerEvent(app.vault.on('modify', (file) => {
-		if (isConfiguredQuotesFile(file.path)) {
-			debouncedSync();
-		} }));
-
-	registerEvent(app.vault.on('delete', (file) => {
-		if (isConfiguredQuotesFile(file.path)) {
-			void settingsStore.update({ fileQuotes: [] });
-		}
-	}));
-
-	registerEvent(app.vault.on('rename', (file, oldPath) => {
-		if (isConfiguredQuotesFile(oldPath)) {
-			void settingsStore.update({ quotesFilePath: file.path });
-		}
-	}));
+	);
 }

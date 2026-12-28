@@ -970,7 +970,7 @@ describe('toTabRecord', () => {
 
 	it('builds a null key for a readable leaf with no file path', () => {
 		const app = buildApp();
-		const leaf = createFakeLeaf(app); // never given content -> reports 'empty', no file
+		const leaf = createFakeLeaf(app);
 
 		expect(toTabRecord(leaf)).toEqual({
 			leaf,
@@ -1406,8 +1406,6 @@ describe('tab tracking', () => {
 		setLayoutReady(app);
 
 		makeUnreadable(flaky);
-		// The same refresh pass that fails to read flaky must still pick up
-		// stable's in-place navigation.
 		await stable.setViewState({
 			type: 'markdown',
 			state: { file: 'B.md' }
@@ -1418,7 +1416,7 @@ describe('tab tracking', () => {
 		);
 		app.workspace.trigger('active-leaf-change');
 
-		flaky.detach(); // leaves the tree without going through closeLeaves()
+		flaky.detach();
 		stable.detach();
 		app.workspace.trigger('layout-change');
 

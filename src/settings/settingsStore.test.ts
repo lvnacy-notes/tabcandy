@@ -1,3 +1,4 @@
+/** @file Tests for the settings store. */
 import {
 	describe,
 	expect,
@@ -193,11 +194,6 @@ describe('SettingsStore', () => {
 		});
 
 		it('does not double-fire a subscriber that was subscribed twice and unsubscribed once', async () => {
-			// A Set naturally collapses duplicate function references into a
-			// single entry, so subscribing the same callback twice and
-			// unsubscribing via either returned handle removes it entirely -
-			// asserting that here so a future switch to a list-backed
-			// implementation can't silently reintroduce double-firing.
 			const store = new SettingsStore(
 				buildSettings(),
 				async () => {}

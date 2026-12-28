@@ -1,10 +1,11 @@
+/** @file Debounces a function. */
+
 /**
- * Returns a debounced wrapper around fn: repeated calls within waitMs of
- * each other collapse into a single call to fn, waitMs after the last one.
+ * Wraps a function so that calls within `waitMs` of each other collapse into one call, made `waitMs` after the last.
  *
- * Used for text-setting saves in src/settings/SettingsTab.ts so every
- * keystroke doesn't trigger its own settings persistence/disk write -
- * per REFACTOR.md's "Batch or debounce text-setting saves" guidance.
+ * @param fn - The function to debounce.
+ * @param waitMs - Milliseconds of quiet before `fn` is called.
+ * @returns The debounced function, called with the arguments of the last call.
  */
 export default function debounce<Args extends unknown[]>(
 	fn: (...args: Args) => void,

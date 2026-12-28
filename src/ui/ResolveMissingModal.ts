@@ -21,6 +21,8 @@ export default class ResolveMissingModal extends Modal {
 	_settingsStore: SettingsStore;
 
 	/**
+	 * Creates the modal.
+	 *
 	 * @param app - The Obsidian app.
 	 * @param settingsStore - Store holding the Clusters.
 	 * @param clusterId - Id of the Cluster.
@@ -38,7 +40,11 @@ export default class ResolveMissingModal extends Modal {
 		this._focusPath = focusPath;
 	}
 
-	/** @returns The Cluster's members whose files don't exist. */
+	/**
+	 * Lists the Cluster's members whose files don't exist.
+	 *
+	 * @returns The missing paths.
+	 */
 	getMissing(): string[] {
 		const cluster = this._settingsStore.get().clusters[this._clusterId];
 		if (cluster === undefined) {

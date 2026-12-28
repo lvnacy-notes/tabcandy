@@ -28,11 +28,11 @@ check_tool "git" "--version"
 check_tool "curl" "--version"
 check_tool "bash" "--version"
 
-# Check Volta
-echo "Volta:"
-echo "------"
-check_tool "volta" "--version"
-echo "Volta home: $VOLTA_HOME"
+# Check Mise
+echo "Mise:"
+echo "-----"
+check_tool "mise" "--version"
+echo "Mise home: $MISE_HOME"
 echo ""
 
 # Check Node.js

@@ -1,3 +1,4 @@
+/** @file Parses and serializes markdown blockquote quotes and syncs the quotes file into the settings. */
 import {
 	App,
 	normalizePath

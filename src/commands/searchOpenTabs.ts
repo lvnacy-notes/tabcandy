@@ -1,3 +1,4 @@
+/** @file The command that searches the open tabs. */
 import type { Command } from 'obsidian';
 import SearchOpenTabsModal from '../ui/SearchOpenTabsModal';
 import type { CommandDependencies } from '../types';

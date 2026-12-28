@@ -33,6 +33,7 @@ interface ClusterSidebarProps extends ClusterBaseProps {
  * @param props.onDeleteCluster - Called with a Cluster's id when Delete cluster is chosen from its menu.
  * @param props.onEditCluster - Called with a Cluster's id when Edit cluster is chosen from its menu.
  * @param props.onPair - Called with a Cluster's id when it is to be paired with another.
+ * @returns The sidebar.
  */
 export default function ClusterSidebar({
 	app,

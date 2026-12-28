@@ -30,6 +30,8 @@ const suggests = vi.hoisted((): Suggest[] => []);
 /** Replaces the file search with one that records its input and callback. */
 vi.mock('./FileInputSuggest', () => ({ default: class {
 	/**
+	 * Records the input and the pick callback.
+	 *
 	 * @param _app - The Obsidian app.
 	 * @param inputEl - The input the search sits under.
 	 * @param onPick - Called with the picked file.
@@ -84,7 +86,6 @@ function openModal(
 		focusPath
 	);
 	modal.open();
-	// Discards the mock's auto-close timer.
 	vi.clearAllTimers();
 	return {
 		modal,

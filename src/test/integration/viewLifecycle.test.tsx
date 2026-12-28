@@ -1,3 +1,4 @@
+/** @file Integration test: the new-tab view mounts, reopens and closes with the real app. */
 import { App as ObsidianApp } from 'obsidian';
 import { act } from 'react';
 import {
@@ -17,10 +18,21 @@ import SettingsStore from '../../settings/SettingsStore';
 
 (window as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
+/**
+ * Builds a fake app with empty private registries.
+ *
+ * @returns The app.
+ */
 function buildApp(): ObsidianApp {
 	return withEmptyPrivateRegistries(createConfiguredApp({ files: {} }));
 }
 
+/**
+ * Builds a new-tab view over default settings.
+ *
+ * @param app - The fake app.
+ * @returns The view.
+ */
 function buildView(app: ObsidianApp): TabCandyView {
 	const settingsStore = new SettingsStore(
 		normalizeSettings({}),
@@ -32,12 +44,22 @@ function buildView(app: ObsidianApp): TabCandyView {
 	);
 }
 
+/**
+ * Opens the view inside `act`.
+ *
+ * @param view - The view.
+ */
 async function open(view: TabCandyView): Promise<void> {
 	await act(async () => {
 		await view.onOpen();
 	});
 }
 
+/**
+ * Closes the view inside `act`.
+ *
+ * @param view - The view.
+ */
 async function close(view: TabCandyView): Promise<void> {
 	await act(async () => {
 		await view.onClose();
@@ -55,10 +77,6 @@ describe('TabCandyView + real App: full-stack lifecycle', () => {
 
 		await open(view);
 
-		// The default-settings render includes the greeting and clock
-		// sections - if the real hook stack (settings/quote/background/
-		// bookmarks/recent-files) threw during mount, nothing here would be
-		// present at all.
 		expect(view.contentEl.querySelector('.tabcandy-wrapper')).not.toBeNull();
 		expect(view.contentEl.querySelector('.tabcandy-greeting')).not.toBeNull();
 		expect(view.contentEl.querySelector('.tabcandy-time')).not.toBeNull();
@@ -105,10 +123,6 @@ describe('TabCandyView + real App: full-stack lifecycle', () => {
 		await open(view);
 
 		await close(view);
-		// If onClose() didn't actually tear down the subscription/effects
-		// underneath (useSettings' subscribe, useClock's interval), this
-		// would either throw or have React log an "update on an unmounted
-		// component" warning to console.error.
 		await act(async () => {
 			await settingsStore.update({ greetingText: 'Still here?' });
 		});

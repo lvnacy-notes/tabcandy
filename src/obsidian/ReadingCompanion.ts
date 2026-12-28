@@ -20,6 +20,8 @@ export default class ReadingCompanion {
 	private clusterId: string | null = null;
 
 	/**
+	 * Creates the companion tracker.
+	 *
 	 * @param app - The Obsidian app.
 	 * @param settingsStore - Store holding the Clusters.
 	 */

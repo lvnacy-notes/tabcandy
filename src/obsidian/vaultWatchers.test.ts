@@ -577,7 +577,6 @@ describe('registerQuotesVaultWatcher', () => {
 			'Quotes/quotes.md'
 		);
 
-		// Vault.delete() fires the 'delete' event.
 		await app.fileManager.trashFile(file);
 
 		expect(store.get().fileQuotes).toEqual([]);

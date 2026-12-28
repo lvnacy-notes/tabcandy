@@ -136,6 +136,7 @@ interface SearchButtonProps {
  * @param props.onKeyDown - Called on key presses inside the container.
  * @param props.containerRef - Ref to the container element.
  * @param props.children - Content to render inside.
+ * @returns The container.
  */
 export function BackgroundSurface({
 	background,
@@ -171,6 +172,7 @@ export function BackgroundSurface({
  *
  * @param props.files - The files to list.
  * @param props.onOpen - Called with the clicked file.
+ * @returns The list of buttons.
  */
 export function Bookmarks({
 	files,
@@ -219,6 +221,7 @@ export function Bookmarks({
  * @param props.onToggle - Called when the row is activated.
  * @param props.onUnlink - Called when the 🔗 icon is clicked while paired.
  * @param props.pairedName - Name of the paired Cluster, or null when unpaired.
+ * @returns The row.
  */
 export function ClusterRow({
 	cluster,
@@ -366,6 +369,7 @@ export function ClusterRow({
  * Renders the Obsidian icon `name` in an `aria-hidden` span. The span stays empty when the name is unknown.
  *
  * @param props.name - Obsidian icon id.
+ * @returns The icon span.
  */
 export function Icon({ name }: { name: string }) {
 	const spanRef = useRef<HTMLSpanElement>(null);
@@ -403,6 +407,7 @@ export function Icon({ name }: { name: string }) {
  * @param props.onOpenMember - Called with the path of a clicked member.
  * @param props.onRemoveMember - Called with the path of a member whose minus button is clicked.
  * @param props.onResolveMissing - Called to resolve missing members, with the path of a single missing member to focus or none for all.
+ * @returns The member list.
  */
 export function MemberList({
 	cluster,
@@ -463,6 +468,7 @@ export function MemberList({
  * @param props.onOpen - Called when the title is clicked.
  * @param props.onRemove - Called when the minus button is clicked.
  * @param props.onResolve - Called when Resolve missing member is chosen from the context menu.
+ * @returns The row.
  */
 export function MemberRow({
 	clusterId,
@@ -583,6 +589,7 @@ export function MemberRow({
  *
  * @param props.quote - The quote, or null.
  * @param props.show - Whether to render it.
+ * @returns The quote, or nothing while it is hidden.
  */
 export function QuoteDisplay({
 	quote,
@@ -607,6 +614,7 @@ export function QuoteDisplay({
  *
  * @param props.files - The files to list.
  * @param props.onOpen - Called with the clicked file.
+ * @returns The list of buttons.
  */
 export function RecentFiles({
 	files,
@@ -637,6 +645,7 @@ export function RecentFiles({
  *
  * @param props.entries - The closed tabs, in display order.
  * @param props.onOpen - Called with the clicked entry.
+ * @returns The list of buttons.
  */
 export function RecentlyClosedTabs({
 	entries,
@@ -671,6 +680,7 @@ export function RecentlyClosedTabs({
  * @param props.className - Class for the button.
  * @param props.textClassName - Class for the label.
  * @param props.onClick - Called when the button is clicked.
+ * @returns The button.
  */
 export function SearchButton({
 	label,

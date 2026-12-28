@@ -1,3 +1,4 @@
+/** @file Tests for running and listing plugin commands. */
 import {
 	describe,
 	expect,
@@ -16,6 +17,11 @@ import {
 	withEmptyPrivateRegistries,
 } from '../test/fakes';
 
+/**
+ * Builds an app with empty private registries.
+ *
+ * @returns The app.
+ */
 function buildApp() {
 	return withEmptyPrivateRegistries(createConfiguredApp({ files: {} }));
 }

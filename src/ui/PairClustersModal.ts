@@ -18,6 +18,8 @@ export default class PairClustersModal extends Modal {
 	_targetId: string;
 
 	/**
+	 * Creates the modal.
+	 *
 	 * @param app - The Obsidian app.
 	 * @param clusters - The Clusters to choose from; at least two.
 	 * @param onSubmit - Called with the source and target ids when the user confirms.

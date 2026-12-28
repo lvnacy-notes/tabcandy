@@ -1,3 +1,4 @@
+/** @file Helper for collecting the root leaves of a fake workspace. */
 import {
 	App,
 	WorkspaceLeaf

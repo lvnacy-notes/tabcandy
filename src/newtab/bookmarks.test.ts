@@ -1,3 +1,4 @@
+/** @file Tests for reading Bookmarks core plugin files and groups. */
 import {
 	describe,
 	expect,

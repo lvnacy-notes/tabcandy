@@ -43,12 +43,12 @@
               "state": {
                 "clusterId": "71899efb7295d288d40b7f5f66f55849"
               },
-              "icon": "layers",
-              "title": "Random Cluster"
+              "icon": "lucide-ghost",
+              "title": "tabcandy-cluster-tray"
             }
           }
         ],
-        "currentTab": 2,
+        "currentTab": 1,
         "stacked": true
       }
     ],
@@ -225,19 +225,19 @@
       "git-graph:Open Git graph": false
     }
   },
-  "active": "250e44468f18c54b",
+  "active": "bdaeb0b1a062623e",
   "lastOpenFiles": [
+    "dist/styles.css",
     "dist/manifest.json",
     "dist/main.js",
-    "dist/styles.css",
-    "src/clusters/sidebarHandlers.test.ts",
-    "src/clusters/sidebarHandlers.ts",
-    "src/obsidian/ReactItemView.ts",
-    "src/obsidian/prompts.ts",
-    "src/obsidian/vaultWatch.test.ts",
-    "src/obsidian/vaultWatch.ts",
-    "phase4/src/settings/normalizeSettings.ts",
-    "phase4/src/obsidian/vaultWatchers.ts",
+    "dist",
+    "test.zip",
+    "src 2/ui/resolveMissingModal.test.ts",
+    "src 2/ui/removeFromClustersModal.test.ts",
+    "src 2/ui/pairClustersModal.test.ts",
+    "src 2/ui/createClusterModal.test.ts",
+    "src 2/ui/chooseClusterModal.test.ts",
+    "src 2/ui/SearchOpenTabsModal.ts",
     "phase4/MODULE_MAP_PHASE4.md",
     "phase123/MODULE_MAP.md",
     "Roadmap/Tab Candy v2.0 Specification.md",

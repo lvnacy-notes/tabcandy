@@ -11,6 +11,8 @@ export default class FileInputSuggest extends AbstractInputSuggest<TFile> {
 	_onPick: (file: TFile) => void;
 
 	/**
+	 * Creates the suggester.
+	 *
 	 * @param app - The Obsidian app.
 	 * @param inputEl - The input to suggest under.
 	 * @param onPick - Called with the file the user picks.
@@ -28,6 +30,8 @@ export default class FileInputSuggest extends AbstractInputSuggest<TFile> {
 	}
 
 	/**
+	 * Fuzzy-matches the vault's files against the input.
+	 *
 	 * @param query - What the user has typed.
 	 * @returns Up to twenty files whose paths fuzzy-match the query, best first.
 	 */
@@ -57,6 +61,8 @@ export default class FileInputSuggest extends AbstractInputSuggest<TFile> {
 	}
 
 	/**
+	 * Renders a suggestion as its path.
+	 *
 	 * @param file - The suggested file.
 	 * @param el - The element to render it into.
 	 */

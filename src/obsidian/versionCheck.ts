@@ -1,20 +1,25 @@
+/** @file Checks GitHub for a newer published plugin version. */
 import {
 	Notice,
 	requestUrl
 } from 'obsidian';
 import withTimeout from '../utils/withTimeout';
 
+/** Milliseconds to wait for a manifest request. */
 const REQUEST_TIMEOUT_MS = 8000;
 
+/** The stable channel's `package.json`. */
 const STABLE_MANIFEST_URL =
 	'https://raw.githubusercontent.com/lvnacy-notes/tabcandy/main/package.json';
+/** The beta channel's `package.json`. */
 const BETA_MANIFEST_URL =
 	'https://raw.githubusercontent.com/lvnacy-notes/tabcandy/beta/package.json';
 
 /**
- * Reads the `version` field out of a fetched `package.json`, without
- * trusting its shape - the response body is arbitrary data pulled from a
- * URL, not something this plugin controls the shape of.
+ * Reads the `version` field of fetched `package.json` data without trusting its shape.
+ *
+ * @param data - The parsed response body.
+ * @returns The version, or undefined when the data has none.
  */
 const readVersionField = (data: unknown): string | undefined => {
 	if (data &&
@@ -28,11 +33,10 @@ const readVersionField = (data: unknown): string | undefined => {
 };
 
 /**
- * Fetches the `version` field from a `package.json` at the given URL.
- * Returns `undefined` rather than throwing on a network failure, a
- * non-2xx response, a timeout, or an unexpected response shape - every
- * failure mode collapses to the same predictable "unknown" result so the
- * caller doesn't need to distinguish them.
+ * Fetches the `version` field of the `package.json` at a URL.
+ *
+ * @param url - URL of the file.
+ * @returns The version, or undefined on a network failure, a non-200 response, a timeout or an unexpected shape.
  */
 const fetchPublishedVersion = async (url: string): Promise<string | undefined> => {
 	try {
@@ -55,17 +59,7 @@ const fetchPublishedVersion = async (url: string): Promise<string | undefined> =
 };
 
 /**
- * Compares the running plugin's version against the latest version
- * published on GitHub (stable or beta, depending on which channel the
- * running version belongs to) and shows a Notice - using Obsidian's default
- * auto-dismiss duration, same as every other Notice in this plugin - if a
- * newer version is available. Reads `process.env.PLUGIN_VERSION`, which esbuild
- * inlines at build time from `package.json`.
- *
- * Best-effort and non-blocking: called without being awaited (see
- * `main.ts`), so a slow or failing check can never delay plugin startup or
- * view registration, and every internal failure resolves to "do nothing"
- * rather than throwing into an unhandled rejection.
+ * Shows a notice when the channel the running version belongs to (beta or stable) has a different published version. Never throws. Reads the version from `process.env.PLUGIN_VERSION`, inlined at build time.
  */
 export async function checkForPluginUpdates(): Promise<void> {
 	const localVersion = process.env.PLUGIN_VERSION;

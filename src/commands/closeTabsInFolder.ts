@@ -1,3 +1,4 @@
+/** @file The command that closes the tabs in a chosen folder. */
 import type { Command } from 'obsidian';
 import { closeTabsInFolder } from '../tabs/tabNavigation';
 import ChooseFolderModal from '../ui/ChooseFolderModal';

@@ -422,7 +422,7 @@ async function placePlan(
 	] of plan.children.entries()) {
 		let childAnchor = previous;
 		if (index > 0) {
-			// Typed by Obsidian as always returning a leaf; a failed split returns nothing at runtime.
+			// `createLeafBySplit` is typed as always returning a leaf but returns nothing when the split fails.
 			const split = app.workspace.createLeafBySplit(
 				previous,
 				plan.direction

@@ -1,17 +1,11 @@
+/** @file Runs and lists Obsidian commands through the app's private command and plugin registries. */
 import {
 	App,
 	Notice
 } from 'obsidian';
 import { SearchProvider } from '../types';
 
-/**
- * The private, unpublished runtime shape of `App` that backs command
- * execution/enumeration and plugin-enablement checks. None of `commands`,
- * `plugins`, or `internalPlugins` are part of the public `App` typings -
- * this interface exists only to give the casts below a narrow, explicit
- * type instead of leaving the access as `any`, and every access to any of
- * these three properties anywhere in the codebase goes through this file.
- */
+/** The `App` with the private `commands`, `plugins` and `internalPlugins` registries. */
 interface AppWithPrivateRegistries extends App {
 	commands: {
 		commands: Record<string, RegisteredCommand | undefined>;
@@ -21,22 +15,27 @@ interface AppWithPrivateRegistries extends App {
 	internalPlugins: { plugins: Record<string, { enabled?: boolean } | undefined>; };
 }
 
-/**
- * A single entry in Obsidian's private command registry.
- */
+/** An entry in Obsidian's private command registry. */
 interface RegisteredCommand {
 	id: string;
 	name: string;
 }
 
+/**
+ * Views the app as one with its private registries.
+ *
+ * @param app - The Obsidian app.
+ * @returns The same app, typed with the private registries.
+ */
 const withPrivateRegistries = (app: App): AppWithPrivateRegistries =>
 	app as AppWithPrivateRegistries;
 
 /**
- * Whether a plugin (community or core) is currently enabled, checking both
- * registries since a search-provider id configured in settings could name
- * either kind. Returns false rather than throwing if either registry is
- * missing or malformed.
+ * Tests whether a community or core plugin is enabled. A missing or malformed registry counts as not enabled.
+ *
+ * @param app - The Obsidian app.
+ * @param pluginId - Id of the plugin.
+ * @returns True when the plugin is enabled.
  */
 const isPluginEnabled = (app: App, pluginId: string): boolean => {
 	const {
@@ -49,13 +48,10 @@ const isPluginEnabled = (app: App, pluginId: string): boolean => {
 };
 
 /**
- * Executes an Obsidian command by id (formatted as "pluginId:command",
- * Obsidian's own command-id convention) if the plugin or core feature that
- * owns it is currently enabled. Shows a Notice and fails gracefully,
- * rather than throwing, if the plugin isn't enabled or the private command
- * registry doesn't behave as expected - used for the search-provider
- * commands configurable in Tab Candy's settings, which can point at any
- * installed community plugin or core feature.
+ * Executes a command by its `pluginId:command` id when the owning plugin is enabled. Shows a notice when the plugin is not enabled or the command cannot run.
+ *
+ * @param app - The Obsidian app.
+ * @param command - Id of the command.
  */
 export function executeEnabledPluginCommand(app: App, command: string): void {
 	const pluginID = command.split(':')[0];
@@ -80,11 +76,11 @@ export function executeEnabledPluginCommand(app: App, command: string): void {
 }
 
 /**
- * Lists commands registered by any of the given plugin ids as candidate
- * search providers, reading Obsidian's private command registry once here
- * so UI code (the search-provider picker modal) never touches it directly.
- * Returns an empty list rather than throwing if the registry is missing or
- * malformed.
+ * Lists the commands registered by the given plugins as search providers. Returns an empty list when the command registry is missing or malformed.
+ *
+ * @param app - The Obsidian app.
+ * @param allowedPluginIds - Ids of the plugins whose commands are listed.
+ * @returns The providers.
  */
 export function listSearchProviderCommands(
 	app: App,

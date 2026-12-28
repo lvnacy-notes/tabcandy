@@ -1,3 +1,4 @@
+/** @file Modal that edits the custom quotes and exports or imports them as a note. */
 import {
 	Modal,
 	Notice,
@@ -14,14 +15,21 @@ import {
 } from '../newtab/quotes';
 import { CustomQuote } from '../types';
 
-/** Filename Export writes to (within whatever folder is picked). */
+/** Name of the file Export writes, inside the chosen folder. */
 const EXPORT_FILE_NAME = 'Tab Candy Quotes.md';
 
+/** Edits the custom quotes, and exports them to or imports them from a note. Changes are kept only when Save is clicked. */
 export default class CustomQuotesModal extends Modal {
 	_onSave: (customQuotes: CustomQuote[]) => void;
 	_plugin: TabCandyPlugin;
 	_customQuotes: CustomQuote[];
 
+	/**
+	 * Creates the modal over a copy of the custom quotes.
+	 *
+	 * @param plugin - The plugin.
+	 * @param onSave - Called with the edited quotes when Save is clicked.
+	 */
 	constructor(
 		plugin: TabCandyPlugin,
 		onSave: (customQuotes: CustomQuote[]) => void
@@ -29,20 +37,27 @@ export default class CustomQuotesModal extends Modal {
 		super(plugin.app);
 		this._plugin = plugin;
 		this._onSave = onSave;
-		// Deep clone via round-tripping through JSON, so edits made in this
-		// modal don't mutate the settings object until Save is clicked.
 		this._customQuotes = JSON.parse(JSON.stringify(this._plugin.settings.customQuotes)) as CustomQuote[];
 	}
 
+	/**
+	 * Renders the quote list.
+	 */
 	onOpen() {
 		this.display();
 	}
 
+	/**
+	 * Empties the modal.
+	 */
 	onClose() {
 		const { contentEl } = this;
 		contentEl.empty();
 	}
 
+	/**
+	 * Renders the quote table, its buttons and the import and export controls.
+	 */
 	display(): void {
 		const { contentEl } = this;
 
@@ -129,12 +144,7 @@ export default class CustomQuotesModal extends Modal {
 
 		new Setting(contentEl)
 			.setName('Import / export')
-			.setDesc('Export writes the list above to a new markdown note, in ' +
-				'the same blockquote format as the quotes file setting. ' +
-				'Import reads quotes back out of an existing note in that ' +
-				'same format and adds them to the list above - it does ' +
-				'not overwrite anything already there, and nothing is ' +
-				'saved until you click Save below.')
+			.setDesc('Export writes the list above to a new markdown note, in the same blockquote format as the quotes file setting. Import reads quotes from an existing note in that format and adds them to the list above. Nothing is stored until you save.')
 			.addButton((component) => {
 				component.setButtonText('Export to note').onClick(() => {
 					new ChooseFolderModal(this.app, (folder) => {
@@ -161,18 +171,16 @@ export default class CustomQuotesModal extends Modal {
 	}
 
 	/**
-	 * Writes the in-progress quote list (including unsaved edits made in
-	 * this modal) to a new note in the chosen folder, serialized as
-	 * blockquotes - the same format the quotes-file setting reads, so
-	 * an exported note can be pointed at directly as someone's
-	 * quotesFilePath, shared, or re-imported with the button next to
-	 * this one.
+	 * Writes the current quote list, unsaved edits included, to `Tab Candy Quotes.md` in a folder as blockquotes. Asks before overwriting an existing note.
+	 *
+	 * @param folderPath - Vault-relative path of the folder; empty is the vault root.
 	 */
 	private async exportQuotes(folderPath: string): Promise<void> {
 		const path = folderPath ? `${folderPath}/${EXPORT_FILE_NAME}` : EXPORT_FILE_NAME;
 		const content = serializeQuotesAsBlockquotes(this._customQuotes);
 		const existingFile = this.app.vault.getAbstractFileByPath(path);
 
+		/** Writes the note, then shows a notice. */
 		const write = async () => {
 			try {
 				if (existingFile instanceof TFile) {
@@ -213,12 +221,9 @@ export default class CustomQuotesModal extends Modal {
 	}
 
 	/**
-	 * Reads an existing note and parses it with the same
-	 * parseQuoteBlockquotes used for the quotes-file setting, then
-	 * appends whatever quotes it finds to the in-progress list (still
-	 * unsaved until Save is clicked). A note with no parseable
-	 * blockquotes is a normal, expected outcome - not an error - so it
-	 * gets a plain heads-up Notice rather than treatment as a failure.
+	 * Appends the quotes parsed from a note to the list. Shows a notice when the note can't be read or holds no quotes.
+	 *
+	 * @param file - The note.
 	 */
 	private async importQuotes(file: TFile): Promise<void> {
 		let raw: string;

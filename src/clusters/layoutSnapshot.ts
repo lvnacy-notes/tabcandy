@@ -64,6 +64,11 @@ export function flattenPlan(plan: RestorePlan): RestorePlan {
 	}
 
 	const groups: TabGroupPlan[] = [];
+	/**
+	 * Appends the tab groups under a node to `groups`, in order.
+	 *
+	 * @param node - The plan node.
+	 */
 	const collect = (node: RestorePlan): void => {
 		if (node.kind === 'tabs') {
 			groups.push(node);

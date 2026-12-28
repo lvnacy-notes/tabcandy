@@ -1,3 +1,4 @@
+/** @file The plugin class: loads settings and starts the runtime. */
 import { Plugin } from 'obsidian';
 import { startRuntime } from './src/runtime';
 import SettingsStore from './src/settings/SettingsStore';
@@ -32,9 +33,8 @@ export default class TabCandyPlugin extends Plugin {
 		await startRuntime(this);
 	}
 
-	/** Loads `data.json`, validates it with `normalizeSettings()`, and builds `settingsStore` from the result. */
+	/** Loads `data.json`, validates it with `normalizeSettings()` and builds `settingsStore` from the result. */
 	async loadSettings() {
-		// Raw stored data; unvalidated until normalized.
 		const data: unknown = (await this.loadData()) ?? {};
 		const normalized = normalizeSettings(data);
 		this.settingsStore = new SettingsStore(

@@ -1,3 +1,4 @@
+/** @file Tests for the overlay contrast computation. */
 import {
 	describe,
 	expect,
@@ -16,10 +17,10 @@ import {
 } from './overlayContrast';
 
 /**
- * Builds a flat RGBA pixel array (what `getImageData().data` returns) out of a
- * list of `{ r, g, b, count }` groups - the "synthetic canvas" data the
- * Testing Specification's Trust Boundaries call for: this tests the math
- * against known pixel data, never getImageData()/Canvas itself.
+ * Builds a flat RGBA pixel array from groups of identical pixels.
+ *
+ * @param groups - Color and pixel count of each group.
+ * @returns The pixel data, four entries per pixel.
  */
 function buildPixelData(groups: {
 	r: number;

@@ -1,3 +1,4 @@
+/** @file Reads the Bookmarks core plugin's files and groups. */
 import {
 	App,
 	TFile
@@ -7,57 +8,14 @@ import {
 	TabCandySettings
 } from '../types';
 
-/**
- * Shape of an entry in the Bookmarks core plugin's item tree. Bookmarks can
- * be files, folders, searches, graphs, or URLs; only "file" and "group" are
- * meaningful here, so every other type is represented by the base shape and
- * skipped wherever items are flattened.
- */
-interface BookmarkItemBase {
-	type: string;
-	title?: string;
-}
-
-interface BookmarkFileItem extends BookmarkItemBase {
-	type: 'file';
-	path: string;
-}
-
-interface BookmarkGroupItem extends BookmarkItemBase {
-	type: 'group';
-	title: string;
-	items: BookmarkItem[];
-}
-
+/** Any entry in the item tree. */
 type BookmarkItem = BookmarkFileItem | BookmarkGroupItem | BookmarkItemBase;
 
-const isBookmarkFileItem = (item: BookmarkItem): item is BookmarkFileItem =>
-	item.type === 'file' && typeof (item as BookmarkFileItem).path === 'string';
-
-const isBookmarkGroupItem = (item: BookmarkItem): item is BookmarkGroupItem =>
-	item.type === 'group' && Array.isArray((item as BookmarkGroupItem).items);
-
 /**
- * The Bookmarks core plugin's private, unpublished runtime shape. This
- * interface exists only to give the one cast below a narrow, explicit type
- * instead of leaving the access as `any` - it is not, and cannot be, an
- * official Obsidian API contract, since `internalPlugins` is not part of the
- * public `App` typings at all.
- */
-interface BookmarksInternalPlugin {
-	enabled?: boolean;
-	instance?: { items?: unknown; };
-}
-
-interface AppWithInternalPlugins extends App {
-	internalPlugins: { plugins: Record<string, BookmarksInternalPlugin | undefined>; };
-}
-
-/**
- * The only place `internalPlugins` is touched anywhere in the codebase.
- * Returns an empty list rather than throwing whenever Bookmarks is
- * disabled, not installed, or its private shape doesn't match what's
- * expected - callers never need to know which of those happened.
+ * Reads the item tree of the Bookmarks core plugin. Returns an empty list when the plugin is disabled, missing or has an unexpected shape.
+ *
+ * @param app - The Obsidian app.
+ * @returns The top-level entries.
  */
 const getBookmarkItems = (app: App | undefined): BookmarkItem[] => {
 	if (!app) {return [];}
@@ -75,7 +33,28 @@ const getBookmarkItems = (app: App | undefined): BookmarkItem[] => {
 };
 
 /**
- * Recursively collects every file bookmark, descending into groups.
+ * Narrows an entry to a bookmarked file.
+ *
+ * @param item - The entry.
+ * @returns True when `item` is a file bookmark with a path.
+ */
+const isBookmarkFileItem = (item: BookmarkItem): item is BookmarkFileItem =>
+	item.type === 'file' && typeof (item as BookmarkFileItem).path === 'string';
+
+/**
+ * Narrows an entry to a group.
+ *
+ * @param item - The entry.
+ * @returns True when `item` is a group with an item list.
+ */
+const isBookmarkGroupItem = (item: BookmarkItem): item is BookmarkGroupItem =>
+	item.type === 'group' && Array.isArray((item as BookmarkGroupItem).items);
+
+/**
+ * Collects every file bookmark, descending into groups.
+ *
+ * @param items - The entries to flatten.
+ * @returns The file bookmarks.
  */
 const flattenBookmarks = (items: BookmarkItem[]): BookmarkFileItem[] => {
 	let flattened: BookmarkFileItem[] = [];
@@ -92,8 +71,11 @@ const flattenBookmarks = (items: BookmarkItem[]): BookmarkFileItem[] => {
 };
 
 /**
- * Finds a group by title anywhere in the tree and returns its file
- * bookmarks. Returns an empty list if no group with that title exists.
+ * Collects the file bookmarks of the group with a title, found anywhere in the tree. Returns an empty list when no group has that title.
+ *
+ * @param title - Title of the group.
+ * @param items - The entries to search.
+ * @returns The group's file bookmarks.
  */
 const getBookmarksByGroupName = (
 	title: string,
@@ -121,12 +103,11 @@ const getBookmarksByGroupName = (
 };
 
 /**
- * Gets a list of bookmarked files depending on settings - either every
- * bookmark or only those in a specific group. Returns an empty list if
- * Bookmarks is disabled/unavailable, or if the requested group doesn't
- * exist.
- * @param app
- * @param settings
+ * Lists the bookmarked files that exist in the vault: every bookmark, or only those in the configured group. Returns an empty list when Bookmarks is unavailable or the group is missing.
+ *
+ * @param app - The Obsidian app.
+ * @param settings - The settings holding the bookmark source and group.
+ * @returns The bookmarked files.
  */
 export const getBookmarks = (
 	app: App | undefined,
@@ -148,17 +129,11 @@ export const getBookmarks = (
 };
 
 /**
- * A bookmark group's title alongside its full path (title segments joined
- * by "/" from the root), for display in the group-selection dropdown.
- */
-interface BookmarkGroupOption {
-	title: string;
-	path: string;
-}
-
-/**
- * Recursively collects every group in the tree with its title and full
- * path.
+ * Collects every group in the tree with its title and path.
+ *
+ * @param items - The entries to flatten.
+ * @param parentPath - Path of the group holding `items`, or null at the root.
+ * @returns The groups.
  */
 const flattenBookmarkGroups = (
 	items: BookmarkItem[],
@@ -184,9 +159,46 @@ const flattenBookmarkGroups = (
 };
 
 /**
- * Gets a list of all bookmark groups. Returns an empty list if Bookmarks
- * is disabled or unavailable.
- * @param app
+ * Lists every bookmark group. Returns an empty list when Bookmarks is unavailable.
+ *
+ * @param app - The Obsidian app.
+ * @returns The groups.
  */
 export const getBookmarkGroups = (app: App): BookmarkGroupOption[] =>
 	flattenBookmarkGroups(getBookmarkItems(app));
+
+/** The `App` with its private `internalPlugins` registry. */
+interface AppWithInternalPlugins extends App {
+	internalPlugins: { plugins: Record<string, BookmarksInternalPlugin | undefined>; };
+}
+
+/** A bookmarked file. */
+interface BookmarkFileItem extends BookmarkItemBase {
+	type: 'file';
+	path: string;
+}
+
+/** A group of bookmarks. */
+interface BookmarkGroupItem extends BookmarkItemBase {
+	type: 'group';
+	title: string;
+	items: BookmarkItem[];
+}
+
+/** A bookmark group's title and its path, the titles from the root joined by `/`. */
+interface BookmarkGroupOption {
+	title: string;
+	path: string;
+}
+
+/** The Bookmarks core plugin's private runtime shape. */
+interface BookmarksInternalPlugin {
+	enabled?: boolean;
+	instance?: { items?: unknown; };
+}
+
+/** An entry in the Bookmarks core plugin's item tree. Types other than `file` and `group` are skipped. */
+interface BookmarkItemBase {
+	type: string;
+	title?: string;
+}

@@ -17,6 +17,8 @@ export default class FakeWorkspaceLeaf extends WorkspaceLeafMock {
 	private displayText: string | null = null;
 
 	/**
+	 * Creates the leaf.
+	 *
 	 * @param app - The mock app.
 	 * @param id - The leaf's id.
 	 */

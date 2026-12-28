@@ -1,25 +1,24 @@
+/** @file Widens stacked tab panes through a body class driven by a setting. */
 import SettingsStore from '../settings/SettingsStore';
 
 /** Body class that makes stacked panes fill the available width. */
 export const WIDEN_STACKED_PANES_CLASS = 'tabcandy-widen-stacked-panes';
 
 /**
- * Keeps `tabcandy-widen-stacked-panes` on `<body>` in sync with
- * `widenStackedTabPanes`: present while on, absent while off (the default).
+ * Keeps the widen-stacked-panes class on `document.body` in sync with `widenStackedTabPanes`: present while it is on, absent while it is off. Applies to the main window only.
  *
- * Styling lives in styles.css; this function only toggles the class, so
- * theme and snippet rules for `--tab-stacked-pane-width` still compete by
- * the normal cascade. Targets `document.body` (main window only; popouts
- * are out of scope).
- *
- * @param settingsStore - Source of current settings and change notifications.
- * @param register - Receives the cleanup that unsubscribes and removes the
- *   class. The caller runs it on unload.
+ * @param settingsStore - Store holding the settings.
+ * @param register - Receives the cleanup that unsubscribes and removes the class.
  */
 export function registerStackedTabPanes(
 	settingsStore: SettingsStore,
 	register: (cleanup: () => void) => void
 ): void {
+	/**
+	 * Sets the class.
+	 *
+	 * @param enabled - Whether the class is present.
+	 */
 	const apply = (enabled: boolean): void => {
 		document.body.toggleClass(
 			WIDEN_STACKED_PANES_CLASS,

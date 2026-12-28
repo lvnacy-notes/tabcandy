@@ -1,3 +1,4 @@
+/** @file Reads, syncs and prunes the background image files the new tab can show. */
 import {
 	App,
 	TAbstractFile,
