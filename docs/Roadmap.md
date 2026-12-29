@@ -15,8 +15,8 @@ The future of Tab Candy! Have ideas for additional features? Please raise an [is
 - **v1.1 — Shipped.** Markdown-based `fileQuotes` (vault-synced blockquote file, additive alongside manual custom quotes) is live.
 - **v1.2 — Shipped.** Style customization is live: tab-bar colors via the Style Settings community plugin, plus an auto-contrast overlay text option.
 - **v1.3 — Shipped.** Navigation conveniences Obsidian doesn't ship out of the box: acting on tabs that are already open (closing a group of them, searching just among them), a recently-closed-tabs stack, custom tab pane width, and more.
-- **v2.0 — In-progress.** Scoped below. Tab identity & grouping: coloring a grouped tab's header itself, and whether that leans on v1.2's `variable-color` Style Settings mechanism or needs its own UI.
-- **v2.1 — Not started.** Scoped below. Programmatic pin/unpin: rules that set and unset pins, plus a pin-by-default toggle, building on v2.0's tab-group work.
+- **v2.0 — In progress.** Scoped below. Clusters: saved, named sets of tabs that open and close together, with a sidebar, pairing and a reading companion. Built; in live testing.
+- **v2.1 — Not started.** Scoped below. Programmatic pin/unpin: rules that set and unset pins, plus a pin-by-default toggle and pinning a whole Cluster.
 - **v2.2 — Tentative, unconfirmed.** Scoped below. Standalone tab conveniences, currently just a mobile swipe gesture for switching tabs. Held until after v2.0; not committed to a release.
 - **v3.0 — Not started.** Scoped below. Creates an ordered, composable list of sections users can add, remove, and reorder.
 
@@ -53,26 +53,30 @@ Uses [Style Settings](https://github.com/community-archive/obsidian-style-settin
 - A "recently closed tabs" stack. `'layout-change'` plus a small in-memory ring buffer of closed leaf states gets most of the way there. Small and self-contained, slots right into the current fixed layout the same way as Recent Files.
 - Tab pane width is now manageable with a switch and a slider; no more custom snippet for full pane width.
 
-## v2.0 — Tab identity & Grouping
+## v2.0 — Clusters
 ---
 
-Group-based tab coloring could become a themeable variable.
+A Cluster is a persisted, named, ordered set of notes. Which of them are open is read from the live tabs, never stored.
 
-Obsidian's linked-pane groups (`leaf.setGroup()`/`setGroupMember()`, `workspace.getGroupLeaves()`) — the mechanism behind "these panes follow the same file." Mostly unused for anything beyond that one built-in case; a real primitive for "these tabs move together" if a use case shows up.
+- [x] **Create, edit and delete Clusters**, empty or from the active tab or pane, each with an optional Flavor color.
+- [x] **Manage membership** from commands, the tab-header menu and drag and drop.
+- [x] **Cluster sidebar**: every Cluster as an expandable row, with its notes openable and reorderable.
+- [x] **Open and close a Cluster as a unit**, restoring its tab and split arrangement. Pinned tabs stay open.
+- [x] **Keep membership intact across vault changes**: renames and moves update paths, and deleted notes stay listed until resolved.
+- [x] **Pair two Clusters**, with optional syncing of reorder, remove, open and close.
+- [x] **Reading companion**: a reading-view tab that follows a Cluster.
+- [ ] **Live testing on desktop and mobile.**
 
-- [ ] Scope what "colorable" actually means against Obsidian's real API surface — `setGroup()`/`setGroupMember()`/`getGroupLeaves()` identify which panes follow the same file today; there's no color concept in the public API yet. Confirm what's actually available before committing to a design.
-- [ ] Color the tab header itself for a grouped tab — the header element directly, not a separate dot or status indicator.
-- [ ] Decide whether this leans on v1.2's `variable-color` Style Settings mechanism (as originally floated) or needs its own UI, given v1.2's tab-bar work no longer needs a group-color slot itself.
-- [ ] React to `'group-change'` events directly instead of polling leaf state.
+Not in this release: a Cluster tray on the new tab view. It waits for v3.0's composable sections.
 
 ## v2.1 — Programmatic pin/unpin
 ---
 
-Pinning driven by Tab Candy instead of right-clicking each tab by hand. Built after v2.0's tab-group work lands, since pinning tab groups wholesale hasn't been touched yet. Mobile parity applies: if it can't be done on an iPad, it doesn't ship, so desktop pointer gestures (double-click on a tab header, middle-click) are out.
+Pinning driven by Tab Candy instead of right-clicking each tab by hand. Mobile parity applies: if it can't be done on an iPad, it doesn't ship, so desktop pointer gestures (double-click on a tab header, middle-click) are out.
 
 - [ ] **Programmatic pin/unpin.** `leaf.setPinned()`/`togglePinned()` driven by user-defined rules that set and unset pins — an automation like "pin these N project notes" instead of a right-click on each one.
 - [ ] **Pin-by-default toggle.** A setting that makes pinning the default when a note is opened (label still to be improved).
-- [ ] **Pin a tab group as a unit.** Pin each tab in a group wholesale, using v2.0's group primitive — each individual tab pinned, not a tray.
+- [ ] **Pin a Cluster as a unit.** Pin and unpin every open tab of a Cluster in one action. Closing a Cluster already leaves pinned tabs open.
 - [ ] **Rule criteria as additive conditions on public metadata only.** Path, folder, name, extension, tags, and frontmatter properties, so everything works on mobile. No Dataview or Bases evaluation. Incomplete or empty conditions must match nothing, never everything. Keep the rule structure simple now, with room to stack rules later.
 - [ ] **Inline editor in the settings tab, not a modal,** so users can review and modify their criteria in place. Use declarative settings rows if they can handle it; otherwise hand-roll the simplest version that leaves room for complex rules later.
 
@@ -84,9 +88,9 @@ Decided against: a "focus note in pinned tab" toggle, since Obsidian already ope
 > [!NOTE] Tentative and unconfirmed.
 > Not committed to a release. Held until after v2.0 ships, since a single standalone item doesn't justify a release of its own.
 
-Small, independent additions with no dependency on v2.0's grouping work.
+Small, independent additions with no dependency on v2.0's Clusters.
 
-- [ ] Swipe the mobile nav toolbar to switch between tabs — the mobile-gesture counterpart to `goToAdjacentTab()`'s desktop command/hotkey (v1.3). No dependency on v2.0's grouping work; belongs alongside v1.3's navigation sugar rather than the grouping primitive.
+- [ ] Swipe the mobile nav toolbar to switch between tabs — the mobile-gesture counterpart to `goToAdjacentTab()`'s desktop command/hotkey (v1.3). No dependency on v2.0's Clusters; belongs alongside v1.3's navigation sugar.
 
 ## v3.0 — Composable dashboard
 ---

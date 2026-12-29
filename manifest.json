@@ -1,8 +1,8 @@
 {
 	"id": "tabcandy",
 	"name": "Tab Candy",
-	"version": "2.0.0",
-	"minAppVersion": "1.13.0",
+	"version": "2.0.0-beta.1",
+	"minAppVersion": "1.13.1",
 	"description": "Creates a customizable new tab view with backgrounds, quotes, search, and more.",
 	"author": "LVNACY",
 	"authorUrl": "https://github.com/lvnacy",

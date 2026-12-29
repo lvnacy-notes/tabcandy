@@ -242,6 +242,7 @@
   },
   "active": "09902d44eba7fff9",
   "lastOpenFiles": [
+    "temp.md",
     "dist/manifest.json",
     "dist/main.js",
     "dist/styles.css",
@@ -254,7 +255,6 @@
     "src 2/obsidian/clusterMemberActions.ts",
     "src 2/obsidian/SettingsTab.ts",
     "src 2/obsidian",
-    "src 2/types.ts",
     "docs/Roadmap.md",
     "phase4/MODULE_MAP_PHASE4.md",
     "phase123/MODULE_MAP.md",
@@ -266,7 +266,6 @@
     "tabcandy/test_color_by_epaf81_dnax0na-pre.jpg",
     "tabcandy/juggernautxl_ragnarokby_20260302162654_716016969643001_53_euler_ancestral_karras_4_76_2_by_marcobento_dnaz990-fullview.jpg",
     "Roadmap/Tab Candy v2.0 Handoff.md",
-    "temp.md",
     "Roadmap/Tab Candy v2.0 Tab Identity and Grouping Worksheet.md",
     "Roadmap/Tab Feature Requests/Tabs of Tab Groups/“Group tabs” feature for obsidian mobile similar to what is present on Google Chrome for android.md",
     "Roadmap/Tab Feature Requests/Tabs of Tab Groups/Tabs should act like tab containers.md",
