@@ -199,7 +199,7 @@ export function Bookmarks({
 }
 
 /**
- * A Cluster as a tab-header-styled row. Clicking it, or pressing Enter or Space on it, calls `onToggle`. Its options button and its context menu offer Open cluster, Close cluster while a member is open, Edit cluster, Delete cluster, and Pair with… or Unlink. Its 🔗 icon pairs when unpaired and unlinks at once when paired. While expanded it lists the members below. A Flavor is exposed as the CSS variable `--tabcandy-flavor` and paints the header background through the `tabcandy-cluster-header--flavored` class.
+ * A Cluster as a collapsible row with a chevron. Clicking it, or pressing Enter or Space on it, calls `onToggle`. Its options button and its context menu offer Open cluster, Close cluster while a member is open, Edit cluster, Delete cluster, and Pair with… or Unlink. Its 🔗 icon pairs when unpaired and unlinks at once when paired. While expanded it lists the members below. A Flavor is exposed as the CSS variable `--tabcandy-flavor` and marks the header with an edge stripe and a tint through the `tabcandy-cluster-header--flavored` class.
  *
  * @param props.cluster - The Cluster.
  * @param props.expanded - Whether the member list is shown.
@@ -260,10 +260,7 @@ export function ClusterRow({
 		pairedName,
 	};
 
-	const headerClasses = [
-		'workspace-tab-header',
-		'tabcandy-cluster-header'
-	];
+	const headerClasses = ['tabcandy-cluster-header'];
 	if (cluster.flavor !== undefined) {
 		headerClasses.push('tabcandy-cluster-header--flavored');
 	}
@@ -310,46 +307,48 @@ export function ClusterRow({
 					}
 				} }
 			>
-				<div className = 'workspace-tab-header-inner' >
-					<div className = 'workspace-tab-header-inner-title' >{ cluster.name }</div>
-					<span className = 'tabcandy-cluster-count' >{ cluster.members.length }</span>
-					<button
-						className = { pairedName === null ? 'tabcandy-pair-button' : 'tabcandy-pair-button is-paired' }
-						aria-label = { pairedName === null ? 'Pair with another cluster' : `Unlink from ${ pairedName }` }
-						onClick = { (event: ReactMouseEvent<HTMLButtonElement>) => {
-							event.stopPropagation();
-							if (pairedName === null) {
-								onPair();
-							} else {
-								onUnlink();
-							}
-						} }
-						onKeyDown = { (event: KeyboardEvent<HTMLButtonElement>) => {
-							event.stopPropagation();
-						} }
-					>
-						<Icon name = 'link' />
-					</button>
-					<button
-						className = 'tabcandy-menu-button'
-						aria-label = 'Cluster options'
-						onClick = { (event: ReactMouseEvent<HTMLButtonElement>) => {
-							event.stopPropagation();
-							openClusterMenu(
-								event.nativeEvent,
-								menuActions
-							);
-						} }
-						onKeyDown = { (event: KeyboardEvent<HTMLButtonElement>) => {
-							event.stopPropagation();
-						} }
-					>
-						⋯
-					</button>
-				</div>
+				<Icon name = { expanded ? 'chevron-down' : 'chevron-right' } />
+				<span className = 'tabcandy-cluster-name' >{ cluster.name }</span>
+				<span className = 'tabcandy-cluster-count' >{ cluster.members.length }</span>
+				<button
+					className = { pairedName === null ? 'tabcandy-icon-button tabcandy-pair-button' : 'tabcandy-icon-button tabcandy-pair-button is-paired' }
+					aria-label = { pairedName === null ? 'Pair with another cluster' : `Unlink from ${ pairedName }` }
+					onClick = { (event: ReactMouseEvent<HTMLButtonElement>) => {
+						event.stopPropagation();
+						if (pairedName === null) {
+							onPair();
+						} else {
+							onUnlink();
+						}
+					} }
+					onKeyDown = { (event: KeyboardEvent<HTMLButtonElement>) => {
+						event.stopPropagation();
+					} }
+				>
+					<Icon name = 'link' />
+				</button>
+				<button
+					className = 'tabcandy-icon-button tabcandy-menu-button'
+					aria-label = 'Cluster options'
+					onClick = { (event: ReactMouseEvent<HTMLButtonElement>) => {
+						event.stopPropagation();
+						openClusterMenu(
+							event.nativeEvent,
+							menuActions
+						);
+					} }
+					onKeyDown = { (event: KeyboardEvent<HTMLButtonElement>) => {
+						event.stopPropagation();
+					} }
+				>
+					<Icon name = 'ellipsis' />
+				</button>
 			</div>
 			{ expanded && (
-				<div className = 'tabcandy-cluster-drawer' >
+				<div
+					className = 'tabcandy-cluster-drawer'
+					style = { getFlavorStyle(cluster.flavor) }
+				>
 					<MemberList
 						cluster = { cluster }
 						isFilePresent = { isFilePresent }
@@ -430,7 +429,8 @@ export function MemberList({
 					className = 'tabcandy-resolve-missing'
 					onClick = { () => onResolveMissing() }
 				>
-					{ `Resolve missing (${ missingCount })` }
+					<Icon name = 'triangle-alert' />
+					<span>{ `Resolve missing (${ missingCount })` }</span>
 				</button>
 			) }
 			{ cluster.members.map((path, index) => (
@@ -456,7 +456,7 @@ export function MemberList({
 }
 
 /**
- * One member of a Cluster, styled as a tab header. A missing member is marked unresolved. Clicking the title calls `onOpen`; clicking the minus button calls `onRemove`. The row can be dragged onto another member of the same Cluster to reorder, or onto a pane to open it. Its options button and its context menu offer Move up and Move down, plus Resolve missing member when the file is missing. The options button is left out when the menu would be empty.
+ * One member of a Cluster as a row with a file icon. A missing member is marked unresolved. Clicking the title calls `onOpen`; clicking the minus button calls `onRemove`. The row can be dragged onto another member of the same Cluster to reorder, or onto a pane to open it. Its options button and its context menu offer Move up and Move down, plus Resolve missing member when the file is missing. The options button is left out when the menu would be empty.
  *
  * @param props.clusterId - Id of the Cluster the row belongs to.
  * @param props.count - Number of members in the Cluster.
@@ -488,10 +488,7 @@ export function MemberRow({
 	] = useState(false);
 	const hasMenu = count > 1 || !exists;
 
-	const classes = [
-		'workspace-tab-header',
-		'tabcandy-member-row'
-	];
+	const classes = ['tabcandy-member-row'];
 	if (!exists) {
 		classes.push('is-unresolved');
 	}
@@ -546,40 +543,39 @@ export function MemberRow({
 				}
 			} }
 		>
-			<div className = 'workspace-tab-header-inner' >
+			<Icon name = { exists ? 'file-text' : 'file-question' } />
+			<button
+				className = 'tabcandy-member-title'
+				title = { exists ? path : `${ path } (file not found)` }
+				onClick = { onOpen }
+			>
+				{ getMemberLabel(path) }
+			</button>
+			{ hasMenu && (
 				<button
-					className = 'workspace-tab-header-inner-title tabcandy-member-title'
-					title = { exists ? path : `${ path } (file not found)` }
-					onClick = { onOpen }
+					className = 'tabcandy-icon-button tabcandy-menu-button'
+					aria-label = 'Member options'
+					onClick = { (event: ReactMouseEvent<HTMLButtonElement>) => {
+						openMemberMenu(
+							event.nativeEvent,
+							index,
+							count,
+							exists,
+							onMove,
+							onResolve
+						);
+					} }
 				>
-					{ getMemberLabel(path) }
+					<Icon name = 'ellipsis' />
 				</button>
-				{ hasMenu && (
-					<button
-						className = 'tabcandy-menu-button'
-						aria-label = 'Member options'
-						onClick = { (event: ReactMouseEvent<HTMLButtonElement>) => {
-							openMemberMenu(
-								event.nativeEvent,
-								index,
-								count,
-								exists,
-								onMove,
-								onResolve
-							);
-						} }
-					>
-						⋯
-					</button>
-				) }
-				<button
-					className = 'tabcandy-member-remove'
-					aria-label = 'Remove from cluster'
-					onClick = { onRemove }
-				>
-					−
-				</button>
-			</div>
+			) }
+			<button
+				className = 'tabcandy-icon-button tabcandy-member-remove'
+				aria-label = 'Remove from cluster'
+				onClick = { onRemove }
+			>
+				<Icon name = 'x' />
+			</button>
 		</div>
 	);
 }

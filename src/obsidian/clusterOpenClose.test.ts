@@ -954,6 +954,42 @@ describe('openCluster', () => {
 			]);
 		});
 
+		it('leaves focus and the most recent place with the Cluster that was opened', async () => {
+			vi.setSystemTime(5000);
+			const app = createFakeWorkspaceApp({ files: {
+				'a.md': '',
+				'x.md': ''
+			} });
+			setMostRecentLeaf(
+				app,
+				null
+			);
+			const store = buildPairedStore(true);
+			const setActiveLeaf = vi.spyOn(
+				app.workspace,
+				'setActiveLeaf'
+			);
+
+			await openCluster(
+				app,
+				store,
+				'one'
+			);
+
+			const { clusters } = store.get();
+			expect([
+				setActiveLeaf.mock.calls[setActiveLeaf.mock.calls.length - 1][0].getViewState().state,
+				clusters['one'].lastTouchedAt,
+				clusters['two'].lastTouchedAt,
+				clusters['three'].lastTouchedAt
+			]).toEqual([
+				{ file: 'a.md' },
+				5000,
+				4999,
+				0
+			]);
+		});
+
 		it('goes one hop and no further', async () => {
 			const app = createFakeWorkspaceApp({ files: {
 				'a.md': '',

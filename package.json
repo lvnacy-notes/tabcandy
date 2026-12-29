@@ -15,7 +15,7 @@
 		"lint": "eslint .",
 		"test": "vitest run",
 		"test:coverage": "vitest run --coverage",
-		"test:watch": "vitest",
+		"test:ratchet": "pnpm test:coverage && node .coverage/check-coverage-ratchet.js",
 		"build": "pnpm run typecheck && node esbuild.config.js production",
 		"version": "node version-bump.js && git add manifest.json versions.json"
 	},

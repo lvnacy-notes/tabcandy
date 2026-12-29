@@ -361,7 +361,7 @@ export interface TabCandySettings {
 	clusters: TabCandyClusters;
 	/** When true, reorder, open, close and remove on one Cluster mirror onto its paired Cluster. */
 	keepPairedClustersInSync: boolean;
-	/** When true, opening a Cluster leaves members that are already open where they are instead of opening them again. */
+	/** When true, opening a Cluster leaves members that are already open where they are instead of opening them again, and selecting an open member in the sidebar switches to its tab. */
 	jumpToExistingCluster: boolean;
 }
 

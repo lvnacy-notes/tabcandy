@@ -169,7 +169,28 @@ export function getOpenMembers(app: App, cluster: TabCandyCluster): Map<string, 
 }
 
 /**
- * Opens a Cluster: places its members, makes the first open member the active tab and bumps `lastTouchedAt`. With `keepPairedClustersInSync` on, does the same to its paired Cluster.
+ * Makes the first open member of a Cluster, in `members` order, the active tab. Does nothing when no member is open.
+ *
+ * @param app - The Obsidian app.
+ * @param cluster - The Cluster.
+ */
+function focusFirstMember(app: App, cluster: TabCandyCluster): void {
+	const open = getOpenMembers(
+		app,
+		cluster
+	);
+	const first = cluster.members.find((path) => open.has(path));
+	const leaf = first === undefined ? undefined : open.get(first)?.[0];
+	if (leaf !== undefined) {
+		app.workspace.setActiveLeaf(
+			leaf,
+			{ focus: true }
+		);
+	}
+}
+
+/**
+ * Opens a Cluster: places its members, makes the first open member the active tab and bumps `lastTouchedAt`. With `keepPairedClustersInSync` on, does the same to its paired Cluster, but the active tab stays with the Cluster that was asked for and its `lastTouchedAt` is the newer of the two.
  *
  * @param app - The Obsidian app.
  * @param settingsStore - Store holding the Clusters.
@@ -200,11 +221,31 @@ export async function openCluster(
 			settingsStore,
 			cluster.pairedWith
 		);
+		focusFirstMember(
+			app,
+			cluster
+		);
 	}
+
+	const now = Date.now();
+	let touched = settingsStore.get().clusters;
+	if (keepPairedClustersInSync && cluster.pairedWith !== null) {
+		// One millisecond older, so the pair ranks just behind the Cluster that was asked for.
+		touched = touchCluster(
+			touched,
+			cluster.pairedWith,
+			now - 1
+		);
+	}
+	await settingsStore.update({ clusters: touchCluster(
+		touched,
+		clusterId,
+		now
+	) });
 }
 
 /**
- * Opens a Cluster without mirroring: places its members, makes the first open member in `members` order the active tab, bumps `lastTouchedAt` and shows a notice.
+ * Opens a Cluster without mirroring: places its members, makes the first open member in `members` order the active tab and shows a notice. Does not change `lastTouchedAt`.
  *
  * @param app - The Obsidian app.
  * @param settingsStore - Store holding the Clusters.
@@ -238,23 +279,10 @@ async function openOne(
 		toOpen
 	);
 
-	const nowOpen = getOpenMembers(
+	focusFirstMember(
 		app,
 		cluster
 	);
-	const first = cluster.members.find((path) => nowOpen.has(path));
-	const firstLeaf = first === undefined ? undefined : nowOpen.get(first)?.[0];
-	if (firstLeaf !== undefined) {
-		app.workspace.setActiveLeaf(
-			firstLeaf,
-			{ focus: true }
-		);
-	}
-
-	await settingsStore.update({ clusters: touchCluster(
-		settingsStore.get().clusters,
-		clusterId
-	) });
 
 	const openedText = `Opened ${ toOpen.length } ${ toOpen.length === 1 ? 'tab' : 'tabs' }.`;
 	new Notice(missing === 0 ? openedText : `${ openedText } ${ missing } missing skipped.`);

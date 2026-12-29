@@ -32,6 +32,10 @@ import {
 	buildStore,
 	createConfiguredApp
 } from '../test/fakes';
+import {
+	createFakeWorkspaceApp,
+	setMostRecentLeaf
+} from '../test/FakeWorkspace';
 import SettingsStore from '../settings/SettingsStore';
 
 /**
@@ -241,7 +245,93 @@ describe('openMemberFile', () => {
 
 		await openMemberFile(
 			app,
-			'a.md'
+			'a.md',
+			false
+		);
+
+		expect(openFile).toHaveBeenCalledTimes(1);
+	});
+
+	it.each([
+		{
+			name: 'the only open copy',
+			recent: null,
+			expected: 0
+		},
+		{
+			name: 'the most recent of two copies',
+			recent: 1,
+			expected: 1
+		},
+	])('switches to $name instead of opening another', async ({
+		recent,
+		expected
+	}) => {
+		const app = createFakeWorkspaceApp({ files: {
+			'a.md': '',
+			'b.md': ''
+		} });
+		const leaves = [
+			app.workspace.getLeaf('tab'),
+			app.workspace.getLeaf('tab'),
+			app.workspace.getLeaf('tab')
+		];
+		for (const [
+			index,
+			file
+		] of [
+				'a.md',
+				recent === null ? 'b.md' : 'a.md',
+				'b.md'
+			].entries()) {
+			await leaves[index].setViewState({
+				type: 'markdown',
+				state: { file }
+			});
+		}
+		setMostRecentLeaf(
+			app,
+			leaves[recent ?? 2]
+		);
+		const setActiveLeaf = vi.spyOn(
+			app.workspace,
+			'setActiveLeaf'
+		);
+		const getLeaf = vi.spyOn(
+			app.workspace,
+			'getLeaf'
+		);
+
+		await openMemberFile(
+			app,
+			'a.md',
+			true
+		);
+
+		expect(setActiveLeaf.mock.calls[0][0]).toBe(leaves[expected]);
+		expect(getLeaf).not.toHaveBeenCalled();
+	});
+
+	it('opens in the active pane with jumping off, even when a tab already shows the file', async () => {
+		const app = createFakeWorkspaceApp({ files: { 'a.md': '' } });
+		const leaf = app.workspace.getLeaf('tab');
+		await leaf.setViewState({
+			type: 'markdown',
+			state: { file: 'a.md' }
+		});
+		const openFile = vi.spyOn(
+			leaf,
+			'openFile'
+		).mockResolvedValue();
+		vi.spyOn(
+			app.workspace,
+			'getLeaf'
+		).mockReturnValue(leaf);
+
+		await openMemberFile(
+			app,
+			'a.md',
+			false
 		);
 
 		expect(openFile).toHaveBeenCalledTimes(1);
@@ -256,7 +346,8 @@ describe('openMemberFile', () => {
 
 		await openMemberFile(
 			app,
-			'gone.md'
+			'gone.md',
+			true
 		);
 
 		expect(getLeaf).not.toHaveBeenCalled();
@@ -272,7 +363,8 @@ describe('openMemberFile', () => {
 
 		await openMemberFile(
 			app,
-			'Folder'
+			'Folder',
+			true
 		);
 
 		expect(getLeaf).not.toHaveBeenCalled();
@@ -1253,5 +1345,117 @@ describe('removePathFromClusters with keepPairedClustersInSync on', () => {
 		);
 
 		expect(store.get().clusters['three'].members).toEqual(['q.md']);
+	});
+});
+describe('removeMissingMembers with a paired Cluster', () => {
+	it.each([
+		{
+			sync: true,
+			expected: ['y.md']
+		},
+		{
+			sync: false,
+			expected: [
+				'x.md',
+				'y.md',
+				'z.md'
+			]
+		},
+	])('mirrors by position only when sync is on ($sync)', async ({
+		sync,
+		expected
+	}) => {
+		const store = buildStore({
+			keepPairedClustersInSync: sync,
+			clusters: buildClusters(
+				buildCluster({
+					id: 'one',
+					members: [
+						'gone.md',
+						'b.md',
+						'also-gone.md'
+					],
+					pairedWith: 'two',
+				}),
+				buildCluster({
+					id: 'two',
+					members: [
+						'x.md',
+						'y.md',
+						'z.md'
+					],
+					pairedWith: 'one',
+				})
+			),
+		});
+
+		await removeMissingMembers(
+			store,
+			'one',
+			[
+				'gone.md',
+				'also-gone.md'
+			]
+		);
+
+		expect([
+			store.get().clusters['one'].members,
+			store.get().clusters['two'].members
+		]).toEqual([
+			['b.md'],
+			expected
+		]);
+	});
+});
+
+describe('mirrored removal and lastTouchedAt', () => {
+	it.each([
+		{
+			name: 'removePathFromClusters',
+			remove: (store: SettingsStore) => removePathFromClusters(
+				store,
+				['one'],
+				'a.md'
+			)
+		},
+		{
+			name: 'removeMissingMembers',
+			remove: (store: SettingsStore) => removeMissingMembers(
+				store,
+				'one',
+				['a.md']
+			)
+		},
+	])('ranks the pair just behind the Cluster acted on ($name)', async ({ remove }) => {
+		const now = vi.spyOn(
+			Date,
+			'now'
+		).mockReturnValue(5000);
+		const store = buildStore({
+			keepPairedClustersInSync: true,
+			clusters: buildClusters(
+				buildCluster({
+					id: 'two',
+					members: ['x.md'],
+					pairedWith: 'one',
+				}),
+				buildCluster({
+					id: 'one',
+					members: ['a.md'],
+					pairedWith: 'two',
+				})
+			),
+		});
+
+		await remove(store);
+		now.mockRestore();
+
+		expect([
+			store.get().clusters['one'].lastTouchedAt,
+			store.get().clusters['two'].lastTouchedAt
+		]).toEqual([
+			5000,
+			4999
+		]);
 	});
 });

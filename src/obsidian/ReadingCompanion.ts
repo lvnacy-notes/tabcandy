@@ -18,6 +18,10 @@ export default class ReadingCompanion {
 	private readonly settingsStore: SettingsStore;
 	private leaf: WorkspaceLeaf | null = null;
 	private clusterId: string | null = null;
+	/** Whether the companion's tab has been linked to a member. */
+	private isLinked = false;
+	/** The followed tab, when following it is what put it in a link group. */
+	private linkedSource: WorkspaceLeaf | null = null;
 
 	/**
 	 * Creates the companion tracker.
@@ -98,6 +102,7 @@ export default class ReadingCompanion {
 	 * @param id - Id of the Cluster to follow.
 	 */
 	async set(leaf: WorkspaceLeaf, id: string): Promise<void> {
+		this.clear();
 		this.leaf = leaf;
 		this.clusterId = id;
 
@@ -111,8 +116,13 @@ export default class ReadingCompanion {
 		});
 	}
 
-	/** Unsets the companion. Its tab stays open in reading view. */
+	/** Unsets the companion and undoes the links made by following. Its tab stays open in reading view. */
 	clear(): void {
+		this.releaseSource();
+		if (this.isLinked && this.leaf !== null) {
+			this.unlink(this.leaf);
+		}
+		this.isLinked = false;
 		this.leaf = null;
 		this.clusterId = null;
 	}
@@ -169,7 +179,33 @@ export default class ReadingCompanion {
 			return;
 		}
 
+		if (leaf !== this.linkedSource) {
+			this.releaseSource();
+			const { group } = leaf.getViewState();
+			if (group === undefined || group === null) {
+				this.linkedSource = leaf;
+			}
+		}
 		this.leaf.setGroupMember(leaf);
+		this.isLinked = true;
+	}
+
+	/** Unlinks the followed tab, when following it is what linked it. */
+	private releaseSource(): void {
+		if (this.linkedSource !== null) {
+			this.unlink(this.linkedSource);
+			this.linkedSource = null;
+		}
+	}
+
+	/**
+	 * Removes a tab from its link group.
+	 *
+	 * @param leaf - The tab.
+	 */
+	private unlink(leaf: WorkspaceLeaf): void {
+		// Obsidian documents `null` as leaving the group; the published type only admits `string`.
+		leaf.setGroup(null as unknown as string);
 	}
 
 	/**

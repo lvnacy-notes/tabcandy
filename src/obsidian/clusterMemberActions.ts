@@ -40,7 +40,8 @@ export function buildMemberActions(
 		openMember: (path) => {
 			void openMemberFile(
 				app,
-				path
+				path,
+				settingsStore.get().jumpToExistingCluster
 			);
 		},
 		removeMember: (path) => {

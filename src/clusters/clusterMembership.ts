@@ -2,7 +2,8 @@
 import {
 	App,
 	Notice,
-	TFile
+	TFile,
+	WorkspaceLeaf
 } from 'obsidian';
 import {
 	addMember,
@@ -13,6 +14,7 @@ import {
 	replaceMemberPath
 } from './clusters';
 import SettingsStore from '../settings/SettingsStore';
+import { getTabPath } from '../tabs/tabPaths';
 import type {
 	PromptForClusterChoice,
 	PromptForClusterRemoval,
@@ -102,13 +104,15 @@ export function describeRemoval(count: number): string {
  * @param source - The Cluster the removal was made on, as it was before.
  * @param index - Position the removed member held in `source`.
  * @param skipIds - Ids of Clusters the user acted on directly. Never mirrored onto.
+ * @param now - Value for the pair's `lastTouchedAt`.
  * @returns The next record, or `clusters` itself when `source` has no pair, the pair was acted on directly, or it has no member at `index`.
  */
 function mirrorRemoval(
 	clusters: TabCandyClusters,
 	source: TabCandyCluster,
 	index: number,
-	skipIds: string[]
+	skipIds: string[],
+	now: number
 ): TabCandyClusters {
 	const partner = source.pairedWith === null ? undefined : clusters[source.pairedWith];
 	if (partner === undefined || skipIds.includes(partner.id)) {
@@ -121,22 +125,48 @@ function mirrorRemoval(
 		: removeMember(
 			clusters,
 			partner.id,
-			path
+			path,
+			now
 		);
 }
 
 /**
- * Opens a member in the active pane. Does nothing when the file is missing.
+ * Opens a member in the active pane. With `jumpToOpen`, switches to the member's tab when one is open, preferring the most recent tab. Does nothing when the file is missing.
  *
  * @param app - The Obsidian app.
  * @param path - Vault-relative file path.
+ * @param jumpToOpen - Whether to switch to an open tab of the member.
  */
-export async function openMemberFile(app: App, path: string): Promise<void> {
+export async function openMemberFile(
+	app: App,
+	path: string,
+	jumpToOpen: boolean
+): Promise<void> {
 	const file = app.vault.getAbstractFileByPath(path);
 	if (!(file instanceof TFile)) {
 		return;
 	}
-	await app.workspace.getLeaf(false).openFile(file);
+
+	const open: WorkspaceLeaf[] = [];
+	if (jumpToOpen) {
+		app.workspace.iterateRootLeaves((leaf) => {
+			if (getTabPath(leaf) === path) {
+				open.push(leaf);
+			}
+		});
+	}
+	if (open.length === 0) {
+		await app.workspace.getLeaf(false).openFile(file);
+		return;
+	}
+
+	const recent = app.workspace.getMostRecentLeaf();
+	const target = recent !== null && open.includes(recent) ? recent : open[0];
+	app.workspace.setActiveLeaf(
+		target,
+		{ focus: true }
+	);
+	await app.workspace.revealLeaf(target);
 }
 
 /**
@@ -217,7 +247,9 @@ export function promptAndRemove(
 
 /**
  * Removes the given paths from a Cluster in one save. Saves nothing when the
- * Cluster holds none of them.
+ * Cluster holds none of them. With `keepPairedClustersInSync` on, the same
+ * save removes the members at the same positions from the paired Cluster and
+ * leaves its `lastTouchedAt` just behind this Cluster's.
  *
  * @param settingsStore - Store holding the Clusters.
  * @param clusterId - Id of the Cluster.
@@ -229,17 +261,42 @@ export async function removeMissingMembers(
 	clusterId: string,
 	paths: string[]
 ): Promise<boolean> {
-	const { clusters } = settingsStore.get();
-	const next = paths.reduce(
+	const {
+		clusters,
+		keepPairedClustersInSync
+	} = settingsStore.get();
+	const now = Date.now();
+	let next = paths.reduce(
 		(current, path) => removeMember(
 			current,
 			clusterId,
-			path
+			path,
+			now
 		),
 		clusters
 	);
 	if (next === clusters) {
 		return false;
+	}
+
+	const source = clusters[clusterId];
+	const partner = source.pairedWith === null ? undefined : clusters[source.pairedWith];
+	if (keepPairedClustersInSync && partner !== undefined) {
+		// Positions are read before any removal, so earlier removals don't shift later ones.
+		next = partner.members
+			.filter((
+				_member,
+				index
+			) => paths.includes(source.members[index]))
+			.reduce(
+				(current, path) => removeMember(
+					current,
+					partner.id,
+					path,
+					now - 1
+				),
+				next
+			);
 	}
 
 	await settingsStore.update({ clusters: next });
@@ -248,7 +305,8 @@ export async function removeMissingMembers(
 
 /**
  * Removes a file from each listed Cluster in one save. Saves nothing when
- * no listed Cluster holds the file.
+ * no listed Cluster holds the file. A mirrored removal leaves the pair's
+ * `lastTouchedAt` just behind that of the Cluster acted on.
  *
  * @param settingsStore - Store holding the Clusters.
  * @param clusterIds - Ids of the Clusters.
@@ -264,13 +322,15 @@ export async function removePathFromClusters(
 		clusters,
 		keepPairedClustersInSync
 	} = settingsStore.get();
+	const now = Date.now();
 	let next = clusters;
 	let count = 0;
 	for (const id of clusterIds) {
 		const after = removeMember(
 			next,
 			id,
-			path
+			path,
+			now
 		);
 		if (after !== next) {
 			next = after;
@@ -280,7 +340,8 @@ export async function removePathFromClusters(
 					next,
 					clusters[id],
 					clusters[id].members.indexOf(path),
-					clusterIds
+					clusterIds,
+					now - 1
 				);
 			}
 		}

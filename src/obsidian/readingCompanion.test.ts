@@ -277,6 +277,88 @@ describe('ReadingCompanion', () => {
 			expect(readingCompanion.isSet()).toBe(true);
 		});
 
+		it('unlinks the companion and the followed tab', async () => {
+			const {
+				app,
+				readingCompanion,
+				companionLeaf,
+				memberLeaf
+			} = await setUp();
+			app.workspace.trigger(
+				'active-leaf-change',
+				memberLeaf
+			);
+
+			readingCompanion.clear();
+
+			expect([
+				groupOf(companionLeaf),
+				groupOf(memberLeaf)
+			]).toEqual([
+				null,
+				null
+			]);
+		});
+
+		it('unlinks the earlier followed tab when following moves on', async () => {
+			const {
+				app,
+				memberLeaf,
+				otherLeaf
+			} = await setUp([buildCluster({
+				id: 'cluster-a',
+				members: [
+					'a.md',
+					'b.md'
+				]
+			})]);
+
+			for (const leaf of [
+				memberLeaf,
+				otherLeaf
+			]) {
+				app.workspace.trigger(
+					'active-leaf-change',
+					leaf
+				);
+			}
+
+			expect(groupOf(memberLeaf)).toBeNull();
+			expect(groupOf(otherLeaf)).not.toBeNull();
+		});
+
+		it('keeps a link the followed tab already had', async () => {
+			const {
+				app,
+				readingCompanion,
+				companionLeaf,
+				memberLeaf
+			} = await setUp();
+			memberLeaf.setGroup('mine');
+			// The fake's `getViewState()` doesn't report a link made with `setGroup()`.
+			vi.spyOn(
+				memberLeaf,
+				'getViewState'
+			).mockReturnValue({
+				...memberLeaf.getViewState(),
+				group: 'mine' as unknown as WorkspaceLeaf
+			});
+			app.workspace.trigger(
+				'active-leaf-change',
+				memberLeaf
+			);
+
+			readingCompanion.clear();
+
+			expect([
+				groupOf(companionLeaf),
+				groupOf(memberLeaf)
+			]).toEqual([
+				null,
+				'mine'
+			]);
+		});
+
 		it('clears and stops following when the plugin unloads', async () => {
 			const {
 				app,

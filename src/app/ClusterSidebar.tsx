@@ -1,7 +1,10 @@
 /** @file The Cluster sidebar component. */
 import { TFile } from 'obsidian';
 import { useState } from 'react';
-import { ClusterRow } from './components';
+import {
+	ClusterRow,
+	Icon
+} from './components';
 import {
 	useSettings,
 	useVaultRevision
@@ -73,17 +76,21 @@ export default function ClusterSidebar({
 	return (
 		<div className = 'tabcandy-sidebar-root' >
 			<div className = 'tabcandy-sidebar-header' >
-				<span>Clusters</span>
+				<span className = 'tabcandy-sidebar-title' >Clusters</span>
 				<button
-					className = 'tabcandy-sidebar-create'
+					className = 'tabcandy-icon-button tabcandy-sidebar-create'
 					aria-label = 'Create cluster'
 					onClick = { onCreateCluster }
 				>
-					+
+					<Icon name = 'plus' />
 				</button>
 			</div>
 			{ list.length === 0 && (
-				<div className = 'tabcandy-empty' >No clusters yet.</div>
+				<div className = 'tabcandy-empty tabcandy-empty--sidebar' >
+					<Icon name = 'layers' />
+					<span>No clusters yet.</span>
+					<span className = 'tabcandy-empty-hint' >Create one with +, or from a tab&apos;s menu.</span>
+				</div>
 			) }
 			{ list.map((cluster) => {
 				const actions = buildMemberActions(
