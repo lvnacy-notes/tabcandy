@@ -1,27 +1,22 @@
+/** @file The new tab page component. */
+import {
+	App as ObsidianApp,
+	TFile,
+	WorkspaceLeaf
+} from 'obsidian';
 import {
 	KeyboardEvent,
 	useEffect,
 	useRef
 } from 'react';
 import {
-	App as ObsidianApp,
-	TFile,
-	WorkspaceLeaf
-} from 'obsidian';
-import SettingsStore from '../settings/SettingsStore';
-import { executeEnabledPluginCommand } from '../services/commands';
-import {
-	focusOpenLeaf,
-	getClosedTabs,
-	getViewStateFilePath,
-	removeClosedTab,
-	reopenClosedTab,
-} from '../services/tabNavigation';
-import {
-	BackgroundTheme,
-	ClosedTabEntry
-} from '../types';
-import { getTimeOfDayGreeting } from './utils/time';
+	BackgroundSurface,
+	Bookmarks,
+	QuoteDisplay,
+	RecentFiles,
+	RecentlyClosedTabs,
+	SearchButton,
+} from './components';
 import {
 	useBackground,
 	useBookmarks,
@@ -31,16 +26,31 @@ import {
 	useRecentFiles,
 	useSettings,
 } from './hooks';
+import { executeEnabledPluginCommand } from '../newtab/pluginCommands';
 import {
-	BackgroundSurface,
-	Bookmarks,
-	QuoteDisplay,
-	RecentFiles,
-	RecentlyClosedTabs,
-	SearchButton,
-} from './components';
+	focusOpenLeaf,
+	getClosedTabs,
+	getViewStateFilePath,
+	removeClosedTab,
+	reopenClosedTab,
+} from '../tabs/tabNavigation';
+import SettingsStore from '../settings/SettingsStore';
+import { getTimeOfDayGreeting } from './utils/time';
+import {
+	BackgroundTheme,
+	ClosedTabEntry
+} from '../types';
 
-const App = ({
+/**
+ * The new tab page: a greeting, clock, search buttons, recent files,
+ * bookmarks, recently closed tabs and a quote, each shown per settings.
+ *
+ * @param props.app - The Obsidian app.
+ * @param props.settingsStore - Store holding the settings.
+ * @param props.leaf - The leaf hosting this page.
+ * @returns The new tab page.
+ */
+export default function App({
 	app,
 	settingsStore,
 	leaf,
@@ -48,7 +58,7 @@ const App = ({
 	app: ObsidianApp;
 	settingsStore: SettingsStore;
 	leaf: WorkspaceLeaf;
-}) => {
+}) {
 	const settings = useSettings(settingsStore);
 	const time = useClock(settings.timeFormat);
 	const quote = useQuote(
@@ -73,22 +83,10 @@ const App = ({
 	const mainDivRef = useRef<HTMLDivElement>(null);
 
 	/**
-	 * Auto focus so key presses launch search
-	 */
-	useEffect(() => {
-		mainDivRef.current?.focus();
-	}, []);
-
-	/**
-	 * Opens directly on the leaf hosting *this* Tab Candy instance, rather
-	 * than asking Obsidian to resolve "the right leaf" itself (e.g. via
-	 * workspace.getLeaf(false)). Clicking something in Recent Files or
-	 * Bookmarks should always land in the exact new tab you're looking at
-	 * - using the leaf reference we already hold is simply the most direct
-	 * way to guarantee that, regardless of whatever heuristics Obsidian's
-	 * own leaf-resolution might apply. This stays true whenever
-	 * dashboardFocusesOpenTab is off, or the file has no other open tab to
-	 * switch to instead.
+	 * Opens `file` in the hosting leaf, or switches to a leaf that already
+	 * has it open when dashboardFocusesOpenTab is on.
+	 *
+	 * @param file - The file to open.
 	 */ 
 	const openFile = (file: TFile) => {
 		if (settings.dashboardFocusesOpenTab &&
@@ -103,11 +101,11 @@ const App = ({
 	};
 
 	/**
-	 * Same rationale as openFile() above: always reopens into the leaf hosting
-	 * this Tab Candy instance, unless dashboardFocusesOpenTab is on and the
-	 * closed note is already open somewhere else - in which case switching to
-	 * it, rather than reopening a second copy, is itself the "use" that
-	 * removes the entry from the ring.
+	 * Reopens a closed tab in the hosting leaf. When dashboardFocusesOpenTab
+	 * is on and its file is open elsewhere, switches there and removes the
+	 * entry instead.
+	 *
+	 * @param entry - The closed tab.
 	 */
 	const reopenTab = (entry: ClosedTabEntry) => {
 		const path = getViewStateFilePath(entry.viewState);
@@ -128,17 +126,28 @@ const App = ({
 		);
 	};
 
+	/** Runs the inline search provider's command. */
 	const runInlineSearch = () =>
 		executeEnabledPluginCommand(
 			app,
 			settings.inlineSearchProvider.command
 		);
 
+	/**
+	 * Runs the inline search when a plain letter or digit key is pressed.
+	 *
+	 * @param event - The key event.
+	 */
 	const handleContainerKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
 		if (!event.ctrlKey && !event.altKey && /^[A-Za-z0-9]$/.test(event.key)) {
 			runInlineSearch();
 		}
 	};
+
+	/** Focuses the container on mount. */
+	useEffect(() => {
+		mainDivRef.current?.focus();
+	}, []);
 
 	return (
 		<BackgroundSurface
@@ -209,6 +218,4 @@ const App = ({
 			</div>
 		</BackgroundSurface>
 	);
-};
-
-export default App;
+}

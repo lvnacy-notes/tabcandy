@@ -1,13 +1,15 @@
+/** @file Integration tests for closing, tracking and reopening tabs through the dashboard. */
+import { App as ObsidianApp } from 'obsidian';
+import { act } from 'react';
 import {
 	afterEach,
+	beforeEach,
 	describe,
 	expect,
 	it,
 	vi,
 } from 'vitest';
-import { act } from 'react';
 import { fireEvent } from '@testing-library/react';
-import { App as ObsidianApp } from 'obsidian';
 import { withEmptyPrivateRegistries } from '../fakes';
 import {
 	addRootLeaf,
@@ -18,21 +20,31 @@ import {
 	createFakeLeaf,
 	setDisplayText
 } from '../FakeWorkspaceLeaf';
+import { TabCandyView } from '../../obsidian/TabCandyView';
 import {
 	getClosedTabs,
 	registerTabTracking,
 	resetTabTrackingState,
-} from '../../services/tabNavigation';
+} from '../../tabs/tabNavigation';
 import { normalizeSettings } from '../../settings/normalizeSettings';
 import SettingsStore from '../../settings/SettingsStore';
-import { TabCandyView } from '../../TabCandyView';
 
 (window as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
+/**
+ * Builds a fake app whose vault holds `A.md`.
+ *
+ * @returns The app.
+ */
 function buildApp(): ObsidianApp {
-	return withEmptyPrivateRegistries(createFakeWorkspaceApp({ files: {} }));
+	return withEmptyPrivateRegistries(createFakeWorkspaceApp({ files: { 'A.md': '' } }));
 }
 
+/**
+ * Opens a view inside `act()`.
+ *
+ * @param view - The view.
+ */
 async function open(view: TabCandyView): Promise<void> {
 	await act(async () => {
 		await view.onOpen();
@@ -40,7 +52,12 @@ async function open(view: TabCandyView): Promise<void> {
 }
 
 describe('RecentlyClosedTabs + real App: close, track, reopen', () => {
+	beforeEach(() => {
+		vi.useFakeTimers();
+	});
+
 	afterEach(() => {
+		vi.useRealTimers();
 		resetTabTrackingState();
 	});
 
@@ -84,12 +101,7 @@ describe('RecentlyClosedTabs + real App: close, track, reopen', () => {
 		expect(entryButton).not.toBeNull();
 
 		fireEvent.click(entryButton as Element);
-		// The click handler fires reopenClosedTab() without awaiting it -
-		// same as the dashboard's other click handlers - so its two
-		// sequential internal awaits (setViewState, then revealLeaf) need
-		// flushing before the leaf's resulting state can be asserted on.
-		await Promise.resolve();
-		await Promise.resolve();
+		await vi.runOnlyPendingTimersAsync();
 
 		expect(getClosedTabs()).toEqual([]);
 		expect(hostingLeaf.getViewState()).toEqual({
@@ -124,8 +136,6 @@ describe('RecentlyClosedTabs + real App: close, track, reopen', () => {
 		app.workspace.trigger('layout-change');
 		expect(getClosedTabs()).toHaveLength(1);
 
-		// The same note is already open in another tab by the time the
-		// dashboard entry is clicked.
 		const alreadyOpen = createFakeLeaf(app);
 		await alreadyOpen.setViewState({
 			type: 'markdown',
@@ -213,12 +223,7 @@ describe('RecentlyClosedTabs + real App: close, track, reopen', () => {
 		expect(entryButton).not.toBeNull();
 
 		fireEvent.click(entryButton as Element);
-		// Same rationale as the plain reopen test above: reopenClosedTab()
-		// isn't awaited by the click handler, so its own sequential awaits
-		// need flushing before the hosting leaf's resulting state can be
-		// asserted on.
-		await Promise.resolve();
-		await Promise.resolve();
+		await vi.runOnlyPendingTimersAsync();
 
 		expect(getClosedTabs()).toEqual([]);
 		expect(hostingLeaf.getViewState()).toEqual({

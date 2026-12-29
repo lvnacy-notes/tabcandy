@@ -1,3 +1,4 @@
+/** @file The default plugin settings. */
 import {
 	BOOKMARK_SOURCE,
 	BackgroundTheme,
@@ -6,16 +7,15 @@ import {
 	TabCandySettings,
 } from '../types';
 
+/** Obsidian's Quick Switcher, the provider used until the user picks another. */
 const DEFAULT_SEARCH_PROVIDER: SearchProvider = {
 	command: 'switcher:open',
 	display: 'Obsidian Core Quick Switcher',
 };
 
+/** Default for every setting; `normalizeSettings()` falls back to these for missing or malformed values. */
 export const DEFAULT_SETTINGS: TabCandySettings = {
-	// Real value is always stamped by normalizeSettings() on load; this
-	// default only matters for code that constructs settings without
-	// going through normalizeSettings() (there shouldn't be any, but a
-	// wrong number here should never be load-bearing).
+	/** Always overwritten by `normalizeSettings()`. */
 	settingsVersion: 0,
 	replaceEmptyTabsWithTabCandy: true,
 	dashboardFocusesOpenTab: false,
@@ -45,4 +45,7 @@ export const DEFAULT_SETTINGS: TabCandySettings = {
 	closeTabsInFolderRecursive: false,
 	showRecentlyClosedTabs: false,
 	widenStackedTabPanes: false,
+	clusters: {},
+	keepPairedClustersInSync: false,
+	jumpToExistingCluster: false,
 };

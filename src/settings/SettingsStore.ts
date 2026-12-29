@@ -1,23 +1,21 @@
+/** @file A typed store for the plugin settings, with persistence and subscriptions. */
 import { TabCandySettings } from '../types';
 
+/** Called with the settings after each update. */
 type Subscriber = (settings: TabCandySettings) => void;
 
-/**
- * Typed, narrow settings store: get/update/subscribe and persistence only,
- * replacing the old untyped `any`-based Observable implementation.
- *
- * Also fixes a real bug in Observable.onChange's returned unsubscribe
- * function: it filtered subscribers with `value === callback` (keeping
- * only the matching callback - the exact opposite of removing it), so a
- * component that unsubscribed on unmount would keep receiving updates
- * anyway as long as any other subscriber had also unsubscribed. A Set's
- * `delete` can't get that backwards.
- */
+/** Holds the settings: reads, merged updates with persistence, and subscriptions. */
 export default class SettingsStore {
 	private value: TabCandySettings;
 	private readonly subscribers = new Set<Subscriber>();
 	private readonly persist: (settings: TabCandySettings) => Promise<void>;
 
+	/**
+	 * Creates the store.
+	 *
+	 * @param initial - The initial settings.
+	 * @param persist - Saves the settings.
+	 */
 	constructor(
 		initial: TabCandySettings,
 		persist: (settings: TabCandySettings) => Promise<void>
@@ -27,21 +25,18 @@ export default class SettingsStore {
 	}
 
 	/**
-	 * The current settings value.
+	 * Gets the current settings.
+	 *
+	 * @returns The settings.
 	 */
 	get(): TabCandySettings {
 		return this.value;
 	}
 
 	/**
-	 * Merge a partial update into the current settings, persist the result,
-	 * and notify subscribers - replacing the old repeated "mutate settings
-	 * in place, notify the observable, save, redraw" block that appeared
-	 * at every setting in the settings tab.
+	 * Merges a partial update into the settings, persists the result and notifies the subscribers. Fields in the patch replace the current ones, never mutate them.
 	 *
-	 * Always replaces (never mutates) any array/object fields present in
-	 * the patch, so subscribers relying on reference equality (e.g. React)
-	 * see a real, intentional state transition.
+	 * @param patch - The fields to change.
 	 */
 	async update(patch: Partial<TabCandySettings>): Promise<void> {
 		this.value = {
@@ -53,8 +48,10 @@ export default class SettingsStore {
 	}
 
 	/**
-	 * Subscribe to settings changes. Returns an unsubscribe function that
-	 * actually removes the subscriber.
+	 * Subscribes to settings changes.
+	 *
+	 * @param subscriber - Called with the settings after each update.
+	 * @returns Removes the subscriber.
 	 */
 	subscribe(subscriber: Subscriber): () => void {
 		this.subscribers.add(subscriber);

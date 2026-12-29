@@ -1,3 +1,9 @@
+/** @file Integration test: a saved setting reloads into a freshly rendered view. */
+import {
+	App as ObsidianApp,
+	WorkspaceLeaf
+} from 'obsidian';
+import { act } from 'react';
 import {
 	afterEach,
 	describe,
@@ -5,34 +11,27 @@ import {
 	it,
 	vi
 } from 'vitest';
-import { act } from 'react';
 import {
 	cleanup,
 	render,
 	screen
 } from '@testing-library/react';
 import {
-	App as ObsidianApp,
-	WorkspaceLeaf
-} from 'obsidian';
-import {
 	createConfiguredApp,
 	withEmptyPrivateRegistries
 } from '../fakes';
+import ReactApp from '../../app/App';
 import SettingsStore from '../../settings/SettingsStore';
 import { normalizeSettings } from '../../settings/normalizeSettings';
 import { TabCandySettings } from '../../types';
-import ReactApp from '../../app/App';
 
 (window as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 /**
- * A minimal stand-in for the plugin's own `data.json` persistence: an
- * in-memory value plus the same load/save shape the real plugin uses
- * (`normalizeSettings(await this.loadData())` on load, `this.saveData()`
- * on save). Building a second, independent `SettingsStore` against
- * whatever's currently in here is what makes this an actual reload rather
- * than a live update against the same store instance.
+ * Builds an in-memory stand-in for `data.json`: loads through `normalizeSettings` and saves what it is given.
+ *
+ * @param initial - The data on disk at the start.
+ * @returns The `load` and `save` functions.
  */
 function buildFakeDisk(initial: TabCandySettings) {
 	let onDisk: unknown = initial;
@@ -46,10 +45,21 @@ function buildFakeDisk(initial: TabCandySettings) {
 	};
 }
 
+/**
+ * Builds a fake app with empty private registries.
+ *
+ * @returns The app.
+ */
 function buildApp(): ObsidianApp {
 	return withEmptyPrivateRegistries(createConfiguredApp({ files: {} }));
 }
 
+/**
+ * Creates a leaf in the app.
+ *
+ * @param app - The fake app.
+ * @returns The leaf.
+ */
 function buildLeaf(app: ObsidianApp): WorkspaceLeaf {
 	return app.workspace.getLeaf(true);
 }
@@ -68,14 +78,10 @@ describe('settings save -> reload -> render round trip', () => {
 			disk.save
 		);
 
-		// Simulates a settings change made in one Obsidian session...
 		await act(async () => {
 			await firstRunStore.update({ greetingText: 'Ahoy, Sailor!' });
 		});
 
-		// ...followed by a fresh plugin load in a later session: a brand new
-		// SettingsStore instance, built the same way the real plugin builds
-		// one at startup, reading back whatever the first store persisted.
 		const reloadedStore = new SettingsStore(
 			await disk.load(),
 			disk.save

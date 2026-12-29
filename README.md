@@ -4,7 +4,7 @@
 
 # 🍬 Tab Candy 🍬
 
-**A customizable new tab screen and tab navigation utilities for [Obsidian](https://obsidian.md) — backgrounds, quotes, search, better tab cycling, and more.**
+**A customizable new tab screen and tab navigation utilities for [Obsidian](https://obsidian.md) — backgrounds, quotes, search, tab Clusters, better tab cycling, and more.**
 
 [![CI](https://github.com/lvnacy-notes/tabcandy/actions/workflows/ci.yml/badge.svg)](https://github.com/lvnacy-notes/tabcandy/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
@@ -15,7 +15,7 @@
 
 ## What is this?
 
-Tab Candy turns Obsidian's blank new-tab screen into something worth looking at: a background image, the time, a greeting, quick search, your recent files, your bookmarks, and a quote, all in one customizable view. And now with a host of tab navigation utilities included, Tab Candy has a little bit of sugar for everyone.
+Tab Candy turns Obsidian's blank new-tab screen into something worth looking at: a background image, the time, a greeting, quick search, your recent files, your bookmarks, and a quote, all in one customizable view. And now with Clusters and a host of tab navigation utilities included, Tab Candy has a little bit of sugar for everyone.
 
 Some background: Tab Candy is an **evolution** of [Beautitab](https://github.com/andrewmcgivery/obsidian-beautitab) — not a continuation of it. Tab Candy started as a fork, but the codebase has since been rebuilt from the ground up: modernized against the current Obsidian API, made to work properly on both desktop and mobile, backed by an actual automated test suite, and given a CI pipeline that gates every change. What you're looking at today shares Beautitab's spirit and its original idea, but very little of its original code.
 
@@ -24,7 +24,7 @@ Some background: Tab Candy is an **evolution** of [Beautitab](https://github.com
 
 ## Features
 
-Tab Candy's settings are split across two pages — **Function** (behavior: search, time, greeting, recent files, bookmarks, quotes) and **Design** (background and style) — to keep things easy to find as the settings list grows.
+Tab Candy's settings are split across two pages — **Function** (behavior: search, time, greeting, recent files, bookmarks, quotes, Clusters, workspace) and **Design** (background and style) — to keep things easy to find as the settings list grows.
 
 ### Open automatically on new tabs
 
@@ -124,6 +124,62 @@ Tab Candy's colors can be customized through the [Style Settings](https://github
 ### Auto-contrast overlay text
 
 When you're using a Local or Custom background image, Tab Candy can pick its overlay text color automatically from that image's own dominant color, contrast-adjusted for legibility, instead of a single fixed tone. Turn it on from the **Design** page in Tab Candy's settings.
+
+## Clusters
+
+A Cluster is a named, ordered set of notes that you open and close together: a project, a research thread, a morning routine. Clusters are saved with your settings, so they're still there after a restart.
+
+Clusters live in their own sidebar. Run **Open cluster sidebar** from the command palette to show it in the right dock.
+
+### Creating a Cluster
+
+- **From the sidebar**: the **+** button, or the **Create cluster** command, makes an empty one.
+- **From a tab**: **Create cluster from active tab**.
+- **From a pane**: **Create cluster from active pane** takes every note open in that pane.
+
+Each Cluster has a name and an optional **Flavor**, a color that marks its row in the sidebar.
+
+### Adding and removing notes
+
+- Drag a note or a tab onto a Cluster's row.
+- Use **Add to cluster**, **Add to most recent cluster** or **Remove from cluster**.
+- In the sidebar, the minus button on a note removes it from that Cluster.
+
+The tab actions (creating from a tab or pane, adding, removing and setting a reading companion) are also in a tab header's context menu.
+
+### Working with a Cluster
+
+Click a Cluster to expand it. Click a note to open it, drag notes to reorder them (or use **Move up** and **Move down**), or drag one onto a pane to open it there.
+
+A Cluster's options menu, or a right-click on its row, offers:
+
+- **Open cluster**: opens its notes as tabs.
+- **Close cluster**: closes its open tabs. Pinned tabs stay open.
+- **Edit cluster** and **Delete cluster**. Deleting a Cluster never deletes notes.
+- **Pair with…** or **Unlink**.
+
+Closing a Cluster remembers how its tabs and splits were arranged, and opening it again restores that arrangement.
+
+### Renamed, moved and deleted notes
+
+Renaming or moving a note updates every Cluster that holds it. A deleted note stays in its Clusters, marked as missing, until you decide what to do: **Resolve missing** lets you pick a replacement or remove the missing notes.
+
+### Pairing
+
+Two Clusters can be paired, one to one: drafts and their sources, say, or notes and the tasks that go with them. Use the link icon on a Cluster's row, or the **Pair clusters…**, **Pair cluster with…** and **Unlink clusters** commands.
+
+With **Keep paired clusters in sync** on, reordering or removing a note, opening and closing also happen on the paired Cluster. Adding a note is not mirrored.
+
+### Reading companion
+
+A reading companion is one tab, in reading view, that follows a Cluster. Run **Set reading companion** on a tab and pick a Cluster. When you then switch to another tab showing one of that Cluster's notes, the companion shows that note too. **Clear reading companion** stops it. The companion lasts until you close its tab, delete its Cluster or restart Obsidian.
+
+### Cluster settings
+
+Both are under **Clusters** on the **Function** page, and both are off by default.
+
+- **Keep paired clusters in sync**: described under Pairing.
+- **Jump to clusters that are already open**: opening a Cluster leaves its already-open notes where they are, and clicking an open note in the sidebar switches to its tab. With this off, the notes open again.
 
 ## Navigation
 
@@ -226,7 +282,7 @@ Found a bug? [Open an issue](https://github.com/lvnacy-notes/tabcandy/issues) an
 
 ## Contributing
 
-Tab Candy is not accepting PRs at this time. Please report bugs or submit feature requests by raising an issue or starting a discussion. If Tab Candy opens up to PRs in the future, guidance for contributing to the project can be found in [CONTRIBUTING.md](./CONTRIBUTING.md).
+Tab Candy is not accepting PRs at this time. Please report bugs or submit feature requests by raising an issue or starting a discussion.
 
 ## Credits
 

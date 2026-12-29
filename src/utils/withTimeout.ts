@@ -1,9 +1,11 @@
+/** @file Bounds how long a promise may take. */
+
 /**
- * Races a promise against a timeout, rejecting if it doesn't settle in
- * time. `requestUrl()` (the Obsidian-compatible request boundary used for
- * all external requests) doesn't accept an `AbortSignal` or a timeout
- * option of its own, so this is the mechanism available under the current
- * API for bounding how long a network call can hang.
+ * Races a promise against a timeout.
+ *
+ * @param promise - The promise to wait for.
+ * @param timeoutMs - Milliseconds to wait before rejecting.
+ * @returns The promise's value, or a rejection when it doesn't settle within `timeoutMs`.
  */
 export default function withTimeout<T>(
 	promise: Promise<T>,

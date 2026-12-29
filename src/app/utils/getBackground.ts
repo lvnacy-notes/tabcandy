@@ -1,9 +1,13 @@
+/** @file Picks the new tab's background URL for a theme. */
 import { BackgroundTheme } from '../../types';
 
 /**
- * Gets the background URL based on the theme settings
- * @param backgroundTheme
- * @param customBackground
+ * Picks the background URL for a theme: the custom one, a random local one, or none.
+ *
+ * @param backgroundTheme - The selected theme.
+ * @param customBackground - The custom background URL.
+ * @param localBackgrounds - URLs of the local backgrounds.
+ * @returns The URL, or null when the theme has no image.
  */
 const getBackground = (
 	backgroundTheme: BackgroundTheme,

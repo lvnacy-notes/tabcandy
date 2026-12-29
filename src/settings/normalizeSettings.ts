@@ -1,29 +1,133 @@
+/** @file Validates raw saved data into plugin settings. */
+import { DEFAULT_SETTINGS } from './defaultSettings';
+import {
+	isEnumValue,
+	isHexColor,
+	isRecord
+} from '../utils/typeGuards';
 import {
 	BOOKMARK_SOURCE,
 	BackgroundTheme,
 	CustomQuote,
+	OverlayContrastCacheEntry,
 	SearchProvider,
 	TIME_FORMAT,
+	TabCandyCluster,
+	TabCandyClusters,
 	TabCandySettings,
+	UNTITLED_CLUSTER_NAME,
 } from '../types';
-import isEnumValue from '../utils/isEnumValue';
-import { OverlayContrastCacheEntry } from '../services/overlayContrast';
-import { DEFAULT_SETTINGS } from './defaultSettings';
 
 /**
- * Bumped whenever normalizeSettings()'s handling of a field changes in a way
- * that matters (a field is renamed, restructured, or gains a new required
- * shape). Stamped onto every settings object that passes through
- * normalizeSettings(), including a first-run install with no data.json at all,
- * so future normalization logic can branch on "what version did this data last
- * get normalized as" rather than guessing from shape.
+ * Version stamped onto every normalized settings object. Bump it when a
+ * field is renamed or restructured.
+ *
+ * 2: added `clusters`, `keepPairedClustersInSync`, `jumpToExistingCluster`.
  */
-export const CURRENT_SETTINGS_VERSION = 1;
+export const CURRENT_SETTINGS_VERSION = 2;
 
+/** The keys of `TabCandySettings` whose value type is `Value`. */
+type FieldsOf<Value> = { [Key in keyof TabCandySettings]: TabCandySettings[Key] extends Value ? Key : never }[keyof TabCandySettings];
+
+/** Settings holding a boolean. */
+type BooleanField = FieldsOf<boolean>;
+
+/** Settings holding a string enum. Plain `string` fields are not enums. */
+type EnumField = { [Key in keyof TabCandySettings]: string extends TabCandySettings[Key] ? never : TabCandySettings[Key] extends string ? Key : never }[keyof TabCandySettings];
+
+/** Settings holding a plain string. */
+type StringField = Exclude<FieldsOf<string>, EnumField>;
+
+/** Every boolean setting. A new boolean setting that is missing here fails to compile. */
+const BOOLEAN_FIELDS: Record<BooleanField, true> = {
+	autoContrastOverlayText: true,
+	closeTabsInFolderRecursive: true,
+	dashboardFocusesOpenTab: true,
+	jumpToExistingCluster: true,
+	keepPairedClustersInSync: true,
+	replaceEmptyTabsWithTabCandy: true,
+	showBookmarks: true,
+	showGreeting: true,
+	showInlineSearch: true,
+	showQuote: true,
+	showRecentFiles: true,
+	showRecentlyClosedTabs: true,
+	showTime: true,
+	showTopLeftSearchButton: true,
+	widenStackedTabPanes: true,
+};
+
+/** Every enum setting with its enum. A new enum setting that is missing here, or paired with the wrong enum, fails to compile. */
+const ENUM_FIELDS: { [Key in EnumField]: Record<string, TabCandySettings[Key]> } = {
+	backgroundTheme: BackgroundTheme,
+	bookmarkSource: BOOKMARK_SOURCE,
+	timeFormat: TIME_FORMAT,
+};
+
+/** Every plain string setting. A new string setting that is missing here fails to compile. */
+const STRING_FIELDS: Record<StringField, true> = {
+	backgroundsFolder: true,
+	bookmarkGroup: true,
+	customBackground: true,
+	greetingText: true,
+	quotesFilePath: true,
+};
+
+/**
+ * Copies a field onto the settings when its raw value passes the check.
+ *
+ * @param target - The settings being built.
+ * @param key - The field.
+ * @param value - The raw value.
+ * @param isValid - Tests the raw value.
+ */
+function copyField<Key extends keyof TabCandySettings>(
+	target: TabCandySettings,
+	key: Key,
+	value: unknown,
+	isValid: (value: unknown) => value is TabCandySettings[Key]
+): void {
+	if (isValid(value)) {
+		target[key] = value;
+	}
+}
+
+/**
+ * Tests for a boolean.
+ *
+ * @param value - Value to test.
+ * @returns True when `value` is a boolean.
+ */
+function isBoolean(value: unknown): value is boolean {
+	return typeof value === 'boolean';
+}
+
+/**
+ * Tests for a string.
+ *
+ * @param value - Value to test.
+ * @returns True when `value` is a string.
+ */
+function isString(value: unknown): value is string {
+	return typeof value === 'string';
+}
+
+/**
+ * Narrows to a non-null object. Arrays pass; use `isRecord()` to exclude them.
+ *
+ * @param value - Value to test.
+ * @returns True when `value` is a non-null object.
+ */
 function isPlainObject(value: unknown): value is Record<string, unknown> {
 	return typeof value === 'object' && value !== null;
 }
 
+/**
+ * Tests for a valid search provider.
+ *
+ * @param value - Value to test.
+ * @returns True when `value` has string `command` and `display` fields.
+ */
 function isValidSearchProvider(value: unknown): value is SearchProvider {
 	return (
 		isPlainObject(value) &&
@@ -32,6 +136,12 @@ function isValidSearchProvider(value: unknown): value is SearchProvider {
 	);
 }
 
+/**
+ * Tests for a valid custom quote.
+ *
+ * @param value - Value to test.
+ * @returns True when `value` has string `text` and `author` fields.
+ */
 export function isValidCustomQuote(value: unknown): value is CustomQuote {
 	return (
 		isPlainObject(value) &&
@@ -40,10 +150,22 @@ export function isValidCustomQuote(value: unknown): value is CustomQuote {
 	);
 }
 
+/**
+ * Tests for an array of strings.
+ *
+ * @param value - Value to test.
+ * @returns True when `value` is an array whose every item is a string.
+ */
 function isStringArray(value: unknown): value is string[] {
 	return Array.isArray(value) && value.every((item) => typeof item === 'string');
 }
 
+/**
+ * Tests for a valid overlay contrast cache entry.
+ *
+ * @param value - Value to test.
+ * @returns True when `value` has a numeric `mtime` and string `dominantColor` and `overlayTextColor`.
+ */
 function isValidOverlayContrastCacheEntry(value: unknown): value is OverlayContrastCacheEntry {
 	return (
 		isPlainObject(value) &&
@@ -54,11 +176,11 @@ function isValidOverlayContrastCacheEntry(value: unknown): value is OverlayContr
 }
 
 /**
- * Unlike the array fields above (dropped wholesale if any one entry is
- * malformed), a malformed cache entry is dropped individually rather than
- * invalidating the whole cache - it's an object keyed by vault path, not
- * an ordered list, so one bad entry says nothing about the trustworthiness
- * of the others.
+ * Keeps the valid entries of the overlay contrast cache, dropping malformed
+ * ones individually.
+ *
+ * @param value - Raw cache value from loaded data.
+ * @returns The valid entries, or `{}` when `value` isn't an object.
  */
 function normalizeOverlayTextContrastCache(value: unknown): Record<string, OverlayContrastCacheEntry> {
 	if (!isPlainObject(value)) {
@@ -78,109 +200,138 @@ function normalizeOverlayTextContrastCache(value: unknown): Record<string, Overl
 }
 
 /**
- * Merge loaded plugin data with DEFAULT_SETTINGS and validate every field
- * against its expected type/enum/shape before trusting it. Anything
- * missing, malformed, or of the wrong type falls back to the default for
- * that field rather than propagating bad data into the running plugin -
- * enum values and provider objects are validated when loaded from data.json.
+ * Validates one stored Cluster field by field. `id` always comes from the
+ * storage key, and an invalid field falls back on its own. `pairedWith` is
+ * checked for type only; `normalizeClusters()` checks the partner.
  *
- * Pure: no Obsidian API access, no side effects, safe to unit test with
- * plain objects.
+ * @param id - Key the Cluster is stored under.
+ * @param raw - Untrusted stored value.
+ * @returns The normalized Cluster, or null when `raw` isn't an object.
+ */
+function normalizeCluster(id: string, raw: unknown): TabCandyCluster | null {
+	if (!isRecord(raw)) {
+		return null;
+	}
+
+	const cluster: TabCandyCluster = {
+		id,
+		name: typeof raw.name === 'string' ? raw.name : UNTITLED_CLUSTER_NAME,
+		members: Array.isArray(raw.members)
+			? raw.members.filter((member): member is string => typeof member === 'string')
+			: [],
+		lastTouchedAt:
+			typeof raw.lastTouchedAt === 'number' && Number.isFinite(raw.lastTouchedAt)
+				? raw.lastTouchedAt
+				: 0,
+		pairedWith: typeof raw.pairedWith === 'string' ? raw.pairedWith : null,
+	};
+
+	if (isHexColor(raw.flavor)) {
+		cluster.flavor = raw.flavor;
+	}
+	if (isRecord(raw.layoutSnapshot)) {
+		cluster.layoutSnapshot = raw.layoutSnapshot;
+	}
+
+	return cluster;
+}
+
+/**
+ * Normalizes every stored Cluster, then unpairs any whose partner is
+ * missing, is itself, or doesn't point back.
+ *
+ * @param value - Raw `clusters` value from loaded data.
+ * @returns The valid Clusters keyed by id, or `{}` when `value` isn't an object.
+ */
+function normalizeClusters(value: unknown): TabCandyClusters {
+	if (!isRecord(value)) {
+		return {};
+	}
+
+	const read: TabCandyClusters = {};
+	for (const [
+		key,
+		entry
+	] of Object.entries(value)) {
+		// Assigning to `__proto__` would replace the prototype instead of adding a key.
+		if (key === '__proto__') {
+			continue;
+		}
+		const cluster = normalizeCluster(
+			key,
+			entry
+		);
+		if (cluster !== null) {
+			read[key] = cluster;
+		}
+	}
+
+	const normalized: TabCandyClusters = {};
+	for (const [
+		key,
+		cluster
+	] of Object.entries(read)) {
+		const partnerId = cluster.pairedWith;
+		const isReciprocal =
+			partnerId !== null &&
+			partnerId !== key &&
+			Boolean(Object.prototype.hasOwnProperty.call(
+				read,
+				partnerId
+			)) &&
+			read[partnerId].pairedWith === key;
+		normalized[key] = isReciprocal ? cluster : {
+			...cluster,
+			pairedWith: null
+		};
+	}
+	return normalized;
+}
+
+/**
+ * Merges loaded data over `DEFAULT_SETTINGS`, validating each field. A
+ * missing or invalid field keeps its default. Pure.
+ *
+ * @param raw - Untrusted data from disk.
+ * @returns Valid settings stamped with `CURRENT_SETTINGS_VERSION`.
  */
 export function normalizeSettings(raw: unknown): TabCandySettings {
 	const data = isPlainObject(raw) ? raw : {};
 	const normalized: TabCandySettings = { ...DEFAULT_SETTINGS };
 
-	/**
-     * Plain strings and booleans: pass the loaded value through only if
-	 * it's actually the type the field is supposed to be, otherwise keep
-	 * the default rather than trusting whatever data.json contains.
-     */
-	if (typeof data.replaceEmptyTabsWithTabCandy === 'boolean') {
-		normalized.replaceEmptyTabsWithTabCandy =
-			data.replaceEmptyTabsWithTabCandy;
+	/** Booleans and strings: accepted when the type matches. */
+	for (const key of Object.keys(BOOLEAN_FIELDS) as BooleanField[]) {
+		copyField(
+			normalized,
+			key,
+			data[key],
+			isBoolean
+		);
 	}
-	if (typeof data.dashboardFocusesOpenTab === 'boolean') {
-		normalized.dashboardFocusesOpenTab = data.dashboardFocusesOpenTab;
-	}
-	if (typeof data.customBackground === 'string') {
-		normalized.customBackground = data.customBackground;
-	}
-	if (typeof data.backgroundsFolder === 'string') {
-		normalized.backgroundsFolder = data.backgroundsFolder;
-	}
-	if (typeof data.showTopLeftSearchButton === 'boolean') {
-		normalized.showTopLeftSearchButton = data.showTopLeftSearchButton;
-	}
-	if (typeof data.showTime === 'boolean') {
-		normalized.showTime = data.showTime;
-	}
-	if (typeof data.showGreeting === 'boolean') {
-		normalized.showGreeting = data.showGreeting;
-	}
-	if (typeof data.greetingText === 'string') {
-		normalized.greetingText = data.greetingText;
-	}
-	if (typeof data.showInlineSearch === 'boolean') {
-		normalized.showInlineSearch = data.showInlineSearch;
-	}
-	if (typeof data.showRecentFiles === 'boolean') {
-		normalized.showRecentFiles = data.showRecentFiles;
-	}
-	if (typeof data.showBookmarks === 'boolean') {
-		normalized.showBookmarks = data.showBookmarks;
-	}
-	if (typeof data.bookmarkGroup === 'string') {
-		normalized.bookmarkGroup = data.bookmarkGroup;
-	}
-	if (typeof data.showQuote === 'boolean') {
-		normalized.showQuote = data.showQuote;
-	}
-	if (typeof data.quotesFilePath === 'string') {
-		normalized.quotesFilePath = data.quotesFilePath;
-	}
-	if (typeof data.autoContrastOverlayText === 'boolean') {
-		normalized.autoContrastOverlayText = data.autoContrastOverlayText;
-	}
-	if (typeof data.closeTabsInFolderRecursive === 'boolean') {
-		normalized.closeTabsInFolderRecursive = data.closeTabsInFolderRecursive;
-	}
-	if (typeof data.showRecentlyClosedTabs === 'boolean') {
-		normalized.showRecentlyClosedTabs = data.showRecentlyClosedTabs;
-	}
-	if (typeof data.widenStackedTabPanes === 'boolean') {
-		normalized.widenStackedTabPanes = data.widenStackedTabPanes;
+	for (const key of Object.keys(STRING_FIELDS) as StringField[]) {
+		copyField(
+			normalized,
+			key,
+			data[key],
+			isString
+		);
 	}
 
-	/**
-     * Enum-backed fields: validate against the enum instead of trusting
-	 * whatever string happens to be on disk (a hand-edited data.json, an
-	 * old enum value from a since-renamed member, etc).
-	 */
-	if (typeof data.backgroundTheme === 'string' && isEnumValue(
-		BackgroundTheme,
-		data.backgroundTheme
-	)) {
-		normalized.backgroundTheme = data.backgroundTheme;
-	}
-	if (typeof data.timeFormat === 'string' && isEnumValue(
-		TIME_FORMAT,
-		data.timeFormat
-	)) {
-		normalized.timeFormat = data.timeFormat;
-	}
-	if (typeof data.bookmarkSource === 'string' && isEnumValue(
-		BOOKMARK_SOURCE,
-		data.bookmarkSource
-	)) {
-		normalized.bookmarkSource = data.bookmarkSource;
+	/** Enum fields: accepted when the value is a member of the field's enum. */
+	for (const key of Object.keys(ENUM_FIELDS) as EnumField[]) {
+		const members = ENUM_FIELDS[key];
+		copyField(
+			normalized,
+			key,
+			data[key],
+			(value): value is TabCandySettings[typeof key] => typeof value === 'string' && isEnumValue(
+				members,
+				value
+			)
+		);
 	}
 
-	/**
-     * Arrays: only trust them if every entry is actually shaped right.
-	 * An empty array is always a safe fallback (matches DEFAULT_SETTINGS),
-	 * so a malformed array is dropped wholesale rather than partially kept.
-     */
+	/** Arrays: accepted when every entry is valid, otherwise dropped whole. */
 	if (isStringArray(data.backgroundFiles)) {
 		normalized.backgroundFiles = data.backgroundFiles;
 	}
@@ -194,11 +345,7 @@ export function normalizeSettings(raw: unknown): TabCandySettings {
 		normalized.fileQuotes = data.fileQuotes;
 	}
 
-	/**
-     * Search providers: fall back to the built-in provider wholesale
-	 * rather than trying to patch a half-malformed object - a provider
-	 * missing its `command` is unusable regardless of what else it has.
-	 */
+	/** Search providers: a malformed provider is replaced by the default. */
 	if (isValidSearchProvider(data.topLeftSearchProvider)) {
 		normalized.topLeftSearchProvider = data.topLeftSearchProvider;
 	}
@@ -206,14 +353,11 @@ export function normalizeSettings(raw: unknown): TabCandySettings {
 		normalized.inlineSearchProvider = data.inlineSearchProvider;
 	}
 
-	/**
-     * Overlay text contrast cache: always run, not gated behind a typeof or
-     * isArray check like the fields above, since it needs to drop individual
-     * malformed entries rather than fall back to the default wholesale. See
-	 * normalizeOverlayTextContrastCache(). This degrades to {}, matching
-     * DEFAULT_SETTINGS for a missing or non-object field on its own.
-	 */
+	/** Overlay contrast cache: bad entries drop individually. */
 	normalized.overlayTextContrastCache = normalizeOverlayTextContrastCache(data.overlayTextContrastCache);
+
+	/** Clusters: bad entries are repaired or dropped individually. */
+	normalized.clusters = normalizeClusters(data.clusters);
 
 	normalized.settingsVersion = CURRENT_SETTINGS_VERSION;
 

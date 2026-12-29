@@ -1,3 +1,9 @@
+/** @file Tests for the app components. */
+import {
+	TFile,
+	addIcon
+} from 'obsidian';
+import { createRef } from 'react';
 import {
 	afterEach,
 	describe,
@@ -5,29 +11,40 @@ import {
 	it,
 	vi
 } from 'vitest';
-import { createRef } from 'react';
 import {
+	cleanup,
 	fireEvent,
 	render,
-	screen,
-	cleanup
+	screen
 } from '@testing-library/react';
-import {
-	addIcon,
-	TFile
-} from 'obsidian';
-import { ClosedTabEntry } from '../types';
-import { createConfiguredApp } from '../test/fakes';
 import {
 	BackgroundSurface,
 	Bookmarks,
+	ClusterRow,
 	Icon,
+	MemberRow,
 	QuoteDisplay,
 	RecentFiles,
 	RecentlyClosedTabs,
 	SearchButton
 } from './components';
+import { buildDataTransfer } from '../test/dragHelpers';
+import {
+	buildCluster,
+	createConfiguredApp
+} from '../test/fakes';
+import { captureMenus } from '../test/menuHelpers';
+import {
+	ClosedTabEntry,
+	TabCandyCluster
+} from '../types';
 
+/**
+ * Builds a vault file.
+ *
+ * @param path - Vault-relative path.
+ * @returns The file.
+ */
 function buildFile(path: string): TFile {
 	const app = createConfiguredApp({ files: { [path]: '' } });
 	const file = app.vault.getAbstractFileByPath(path);
@@ -37,12 +54,642 @@ function buildFile(path: string): TFile {
 	return file;
 }
 
-// testing-library's own auto-cleanup registers itself against a global
-// `afterEach`, which this project doesn't enable (tests import their
-// hooks explicitly from `vitest` rather than relying on globals) - without
-// this, each render() in this file would keep piling onto the same
-// jsdom `document.body` across tests.
 afterEach(cleanup);
+
+/**
+ * Renders a row with inert handlers unless overridden.
+ *
+ * @param cluster - The Cluster.
+ * @param overrides - Props to replace.
+ * @returns The render result.
+ */
+function renderRow(
+	cluster: TabCandyCluster,
+	overrides: Partial<Parameters<typeof ClusterRow>[0]> = {}
+): ReturnType<typeof render> {
+	return render(<ClusterRow
+		cluster = { cluster }
+		expanded = { false }
+		getDraggedPath = { () => null }
+		hasOpenMember = { () => false }
+		isFilePresent = { () => true }
+		onCloseCluster = { () => {} }
+		onConfirmUnlink = { () => {} }
+		onDeleteCluster = { () => {} }
+		onDragMember = { () => {} }
+		onDropPath = { () => {} }
+		onEditCluster = { () => {} }
+		onMoveMember = { () => {} }
+		onOpenCluster = { () => {} }
+		onOpenMember = { () => {} }
+		onPair = { () => {} }
+		onRemoveMember = { () => {} }
+		onResolveMissing = { () => {} }
+		onToggle = { () => {} }
+		onUnlink = { () => {} }
+		pairedName = { null }
+		{ ...overrides }
+	/>);
+}
+
+describe('ClusterRow', () => {
+	it('shows the Cluster\'s name and member count', () => {
+		renderRow(buildCluster({ 
+			name: 'Reading', 
+			members: [
+				'a.md', 
+				'b.md'
+			] 
+		}));
+
+		expect([
+			screen.getByText('Reading').textContent, 
+			screen.getByText('2').textContent
+		]).toEqual([
+			'Reading', 
+			'2'
+		]);
+	});
+
+	it('hides the members while collapsed', () => {
+		renderRow(buildCluster({ members: ['a.md'] }));
+
+		expect(screen.queryByText('a')).toBeNull();
+	});
+
+	it('lists the members in order while expanded', () => {
+		const { container } = renderRow(
+			buildCluster({ members: [
+				'b.md', 
+				'a.md'
+			] }),
+			{ expanded: true }
+		);
+
+		const titles = Array.from(container.querySelectorAll('.tabcandy-member-title'))
+			.map((title) => title.textContent);
+
+		expect(titles).toEqual([
+			'b', 
+			'a'
+		]);
+	});
+
+	it('says there are no tabs when an expanded Cluster is empty', () => {
+		renderRow(
+			buildCluster(), 
+			{ expanded: true }
+		);
+
+		expect(screen.getByText('No tabs yet.')).toBeTruthy();
+	});
+
+	it('marks only the members whose files are missing', () => {
+		const { container } = renderRow(
+			buildCluster({ members: [
+				'here.md', 
+				'gone.md'
+			] }),
+			{
+				expanded: true,
+				isFilePresent: (path) => path === 'here.md',
+			}
+		);
+
+		const unresolved = Array.from(container.querySelectorAll('.is-unresolved .tabcandy-member-title'))
+			.map((title) => title.textContent);
+
+		expect(unresolved).toEqual(['gone']);
+	});
+
+	it('reports the expanded state to assistive technology', () => {
+		renderRow(
+			buildCluster(), 
+			{ expanded: true }
+		);
+
+		expect(screen.getByRole(
+			'button', 
+			{ name: /Cluster A/ }
+		).getAttribute('aria-expanded')).toBe('true');
+	});
+
+	it('toggles when the header is clicked', () => {
+		const onToggle = vi.fn();
+		renderRow(
+			buildCluster(), 
+			{ onToggle }
+		);
+
+		fireEvent.click(screen.getByText('Cluster A'));
+
+		expect(onToggle).toHaveBeenCalledTimes(1);
+	});
+
+	it('toggles when Enter is pressed on the header', () => {
+		const onToggle = vi.fn();
+		renderRow(
+			buildCluster(), 
+			{ onToggle }
+		);
+
+		fireEvent.keyDown(
+			screen.getByRole(
+				'button', 
+				{ name: /Cluster A/ }
+			), 
+			{ key: 'Enter' }
+		);
+
+		expect(onToggle).toHaveBeenCalledTimes(1);
+	});
+
+	it('toggles when Space is pressed on the header', () => {
+		const onToggle = vi.fn();
+		renderRow(
+			buildCluster(), 
+			{ onToggle }
+		);
+
+		fireEvent.keyDown(
+			screen.getByRole(
+				'button', 
+				{ name: /Cluster A/ }
+			), 
+			{ key: ' ' }
+		);
+
+		expect(onToggle).toHaveBeenCalledTimes(1);
+	});
+
+	it('does not toggle on other keys', () => {
+		const onToggle = vi.fn();
+		renderRow(
+			buildCluster(), 
+			{ onToggle }
+		);
+
+		fireEvent.keyDown(
+			screen.getByRole(
+				'button', 
+				{ name: /Cluster A/ }
+			), 
+			{ key: 'a' }
+		);
+
+		expect(onToggle).not.toHaveBeenCalled();
+	});
+
+	it('exposes the Flavor to CSS', () => {
+		renderRow(buildCluster({ flavor: '#ff0000' }));
+
+		const header = screen.getByRole(
+			'button', 
+			{ name: /Cluster A/ }
+		);
+
+		expect(header.style.getPropertyValue('--tabcandy-flavor')).toBe('#ff0000');
+	});
+
+	it('sets no Flavor variable for a Cluster without one', () => {
+		renderRow(buildCluster());
+
+		const header = screen.getByRole(
+			'button', 
+			{ name: /Cluster A/ }
+		);
+
+		expect(header.style.getPropertyValue('--tabcandy-flavor')).toBe('');
+	});
+
+	it('marks the header as flavored when the Cluster has a Flavor', () => {
+		renderRow(buildCluster({ flavor: '#ff0000' }));
+
+		const header = screen.getByRole(
+			'button', 
+			{ name: /Cluster A/ }
+		);
+
+		expect(header.classList.contains('tabcandy-cluster-header--flavored')).toBe(true);
+	});
+
+	it('does not mark the header as flavored without a Flavor', () => {
+		renderRow(buildCluster());
+
+		const header = screen.getByRole(
+			'button', 
+			{ name: /Cluster A/ }
+		);
+
+		expect(header.classList.contains('tabcandy-cluster-header--flavored')).toBe(false);
+	});
+
+	it('opens the clicked member by path', () => {
+		const onOpenMember = vi.fn();
+		renderRow(
+			buildCluster({ members: ['Notes/a.md'] }),
+			{ 
+				expanded: true, 
+				onOpenMember 
+			}
+		);
+
+		fireEvent.click(screen.getByText('a'));
+
+		expect(onOpenMember).toHaveBeenCalledWith('Notes/a.md');
+	});
+
+	it('removes the clicked member by path', () => {
+		const onRemoveMember = vi.fn();
+		renderRow(
+			buildCluster({ members: ['Notes/a.md'] }),
+			{ 
+				expanded: true, 
+				onRemoveMember 
+			}
+		);
+
+		fireEvent.click(screen.getByLabelText('Remove from cluster'));
+
+		expect(onRemoveMember).toHaveBeenCalledWith('Notes/a.md');
+	});
+
+	it('accepts a dropped file or tab by its path', () => {
+		const onDropPath = vi.fn();
+		renderRow(
+			buildCluster(), 
+			{ 
+				getDraggedPath: () => 'x.md', 
+				onDropPath 
+			}
+		);
+
+		fireEvent.drop(
+			screen.getByRole(
+				'button', 
+				{ name: /Cluster A/ }
+			), 
+			{ dataTransfer: buildDataTransfer() }
+		);
+
+		expect(onDropPath).toHaveBeenCalledWith('x.md');
+	});
+
+	it('allows a drop only while a file or tab is being dragged', () => {
+		/**
+		 * Finds the Cluster A header.
+		 *
+		 * @returns The header.
+		 */
+		const header = (): HTMLElement => screen.getByRole(
+			'button', 
+			{ name: /Cluster A/ }
+		);
+		renderRow(
+			buildCluster(), 
+			{ getDraggedPath: () => 'x.md' }
+		);
+		const allowed = fireEvent.dragOver(
+			header(), 
+			{ dataTransfer: buildDataTransfer() }
+		);
+		cleanup();
+		renderRow(
+			buildCluster(), 
+			{ getDraggedPath: () => null }
+		);
+		const refused = fireEvent.dragOver(
+			header(), 
+			{ dataTransfer: buildDataTransfer() }
+		);
+
+		expect([
+			allowed, 
+			refused
+		]).toEqual([
+			false, 
+			true
+		]);
+	});
+
+	it('ignores a drop when nothing is being dragged', () => {
+		const onDropPath = vi.fn();
+		renderRow(
+			buildCluster(), 
+			{ 
+				getDraggedPath: () => null, 
+				onDropPath 
+			}
+		);
+
+		fireEvent.drop(
+			screen.getByRole(
+				'button', 
+				{ name: /Cluster A/ }
+			), 
+			{ dataTransfer: buildDataTransfer() }
+		);
+
+		expect(onDropPath).not.toHaveBeenCalled();
+	});
+
+	it('passes a dragged member\'s path and the drag event on', () => {
+		const onDragMember = vi.fn();
+		renderRow(
+			buildCluster({ members: ['a.md'] }), 
+			{ 
+				expanded: true, 
+				onDragMember 
+			}
+		);
+
+		fireEvent.dragStart(
+			document.querySelector('.tabcandy-member-row') as HTMLElement, 
+			{ dataTransfer: buildDataTransfer() }
+		);
+
+		expect(onDragMember).toHaveBeenCalledWith(
+			'a.md', 
+			expect.any(Event)
+		);
+	});
+
+	it('offers to resolve missing members from the drawer', () => {
+		const onResolveMissing = vi.fn();
+		renderRow(buildCluster({ members: [
+			'a.md', 
+			'gone.md'
+		] }), {
+			expanded: true,
+			isFilePresent: (path) => path === 'a.md',
+			onResolveMissing,
+		});
+
+		fireEvent.click(screen.getByRole(
+			'button', 
+			{ name: 'Resolve missing (1)' }
+		));
+
+		expect(onResolveMissing).toHaveBeenCalledWith();
+	});
+
+	it('omits the resolve button when nothing is missing', () => {
+		renderRow(
+			buildCluster({ members: ['a.md'] }), 
+			{ expanded: true }
+		);
+
+		expect(screen.queryByRole(
+			'button', 
+			{ name: /Resolve missing/ }
+		)).toBeNull();
+	});
+
+	it('resolves a single missing member from its context menu', () => {
+		const onResolveMissing = vi.fn();
+		const menus = captureMenus();
+		renderRow(buildCluster({ members: ['gone.md'] }), {
+			expanded: true,
+			isFilePresent: () => false,
+			onResolveMissing,
+		});
+
+		fireEvent.contextMenu(document.querySelector('.tabcandy-member-row') as HTMLElement);
+		const items = menus[0].menuItems__;
+		items[0].onClick__?.(new MouseEvent('click'));
+
+		expect([
+			items.map((item) => item.title__), 
+			onResolveMissing.mock.calls
+		]).toEqual([
+			['Resolve missing member'],
+			[['gone.md']],
+		]);
+	});
+
+	it('starts editing the Cluster when Edit cluster is chosen from the row menu', () => {
+		const onEditCluster = vi.fn();
+		const menus = captureMenus();
+		renderRow(
+			buildCluster(),
+			{ onEditCluster }
+		);
+
+		fireEvent.click(screen.getByRole(
+			'button',
+			{ name: 'Cluster options' }
+		));
+		menus[0].menuItems__[1].onClick__?.(new MouseEvent('click'));
+
+		expect(onEditCluster).toHaveBeenCalledTimes(1);
+	});
+
+	it('starts deleting the Cluster when Delete cluster is chosen from the row menu', () => {
+		const onDeleteCluster = vi.fn();
+		const menus = captureMenus();
+		renderRow(
+			buildCluster(),
+			{ onDeleteCluster }
+		);
+
+		fireEvent.click(screen.getByRole(
+			'button',
+			{ name: 'Cluster options' }
+		));
+		menus[0].menuItems__[2].onClick__?.(new MouseEvent('click'));
+
+		expect(onDeleteCluster).toHaveBeenCalledTimes(1);
+	});
+
+	it('pairs from the 🔗 icon when unpaired, without toggling the row', () => {
+		const onPair = vi.fn();
+		const onToggle = vi.fn();
+		renderRow(
+			buildCluster(), 
+			{ 
+				onPair, 
+				onToggle 
+			}
+		);
+
+		fireEvent.click(screen.getByRole(
+			'button', 
+			{ name: 'Pair with another cluster' }
+		));
+
+		expect([
+			onPair.mock.calls.length, 
+			onToggle.mock.calls.length
+		]).toEqual([
+			1, 
+			0
+		]);
+	});
+
+	it('unlinks from the 🔗 icon when paired, naming the partner', () => {
+		const onUnlink = vi.fn();
+		const onToggle = vi.fn();
+		renderRow(buildCluster(), {
+			onUnlink,
+			onToggle,
+			pairedName: 'Other',
+		});
+
+		const button = screen.getByRole(
+			'button', 
+			{ name: 'Unlink from Other' }
+		);
+		fireEvent.click(button);
+
+		expect([
+			button.classList.contains('is-paired'),
+			onUnlink.mock.calls.length,
+			onToggle.mock.calls.length,
+		]).toEqual([
+			true, 
+			1, 
+			0
+		]);
+	});
+
+	it('does not mark the 🔗 icon as paired when unpaired', () => {
+		renderRow(buildCluster());
+
+		const button = screen.getByRole(
+			'button', 
+			{ name: 'Pair with another cluster' }
+		);
+
+		expect(button.classList.contains('is-paired')).toBe(false);
+	});
+
+	it('offers Unlink, not Pair with…, from the options button when paired', () => {
+		const onConfirmUnlink = vi.fn();
+		const menus = captureMenus();
+		renderRow(
+			buildCluster(), 
+			{ 
+				onConfirmUnlink, 
+				pairedName: 'Other' 
+			}
+		);
+
+		fireEvent.click(screen.getByRole(
+			'button', 
+			{ name: 'Cluster options' }
+		));
+		const items = menus[0].menuItems__;
+		items[3].onClick__?.(new MouseEvent('click'));
+
+		expect([
+			items.map((item) => item.title__), 
+			onConfirmUnlink.mock.calls.length
+		]).toEqual([
+			[
+				'Open cluster', 
+				'Edit cluster',
+				'Delete cluster',
+				'Unlink'
+			], 
+			1
+		]);
+	});
+
+	it('opens the Cluster from the row menu', () => {
+		const onOpenCluster = vi.fn();
+		const menus = captureMenus();
+		renderRow(
+			buildCluster(), 
+			{ onOpenCluster }
+		);
+
+		fireEvent.contextMenu(screen.getByRole(
+			'button', 
+			{ name: /Cluster A/ }
+		));
+		menus[0].menuItems__[0].onClick__?.(new MouseEvent('click'));
+
+		expect(onOpenCluster).toHaveBeenCalledTimes(1);
+	});
+
+	it('offers Close cluster only while a member is open', () => {
+		const onCloseCluster = vi.fn();
+		const menus = captureMenus();
+		renderRow(
+			buildCluster(), 
+			{ 
+				hasOpenMember: () => true, 
+				onCloseCluster 
+			}
+		);
+
+		fireEvent.contextMenu(screen.getByRole(
+			'button', 
+			{ name: /Cluster A/ }
+		));
+		const items = menus[0].menuItems__;
+		items[1].onClick__?.(new MouseEvent('click'));
+
+		expect([
+			items.map((item) => item.title__), 
+			onCloseCluster.mock.calls.length
+		]).toEqual([
+			[
+				'Open cluster', 
+				'Close cluster', 
+				'Edit cluster',
+				'Delete cluster',
+				'Pair with…'
+			],
+			1,
+		]);
+	});
+
+	it('offers Move down from the first member\'s options button', () => {
+		const onMoveMember = vi.fn();
+		const menus = captureMenus();
+		renderRow(
+			buildCluster({ members: [
+				'a.md', 
+				'b.md'
+			] }), 
+			{ 
+				expanded: true, 
+				onMoveMember 
+			}
+		);
+
+		fireEvent.click(screen.getAllByRole(
+			'button', 
+			{ name: 'Member options' }
+		)[0]);
+		const items = menus[0].menuItems__;
+		items[0].onClick__?.(new MouseEvent('click'));
+
+		expect([
+			items.map((item) => item.title__), 
+			onMoveMember.mock.calls
+		]).toEqual([
+			['Move down'],
+			[[
+				0, 
+				1
+			]],
+		]);
+	});
+
+	it('leaves out the member options button when the menu would be empty', () => {
+		renderRow(
+			buildCluster({ members: ['a.md'] }),
+			{ expanded: true }
+		);
+
+		expect(screen.queryByRole(
+			'button',
+			{ name: 'Member options' }
+		)).toBeNull();
+	});
+});
 
 describe('SearchButton', () => {
 	it('renders the icon before the label when iconFirst is set', () => {
@@ -230,6 +877,12 @@ describe('QuoteDisplay', () => {
 });
 
 describe('BackgroundSurface', () => {
+	/**
+	 * Renders a `BackgroundSurface` with defaults unless overridden.
+	 *
+	 * @param props - Props to replace.
+	 * @returns The render result.
+	 */
 	function renderSurface(props: Partial<Parameters<typeof BackgroundSurface>[0]> = {}) {
 		return render(<BackgroundSurface
 			background = { undefined }
@@ -361,5 +1014,349 @@ describe('Icon', () => {
 
 		const span = container.querySelector('span.tabcandy-icon');
 		expect(span?.childElementCount).toBe(1);
+	});
+});
+
+describe('MemberRow', () => {
+	it('labels the row with the file name without its extension', () => {
+		render(<MemberRow
+			clusterId = 'a'
+			count = { 1 }
+			index = { 0 }
+			onDragOut = { () => {} }
+			onMove = { () => {} }
+			path = 'Notes/Reading list.md'
+			exists = { true }
+			onOpen = { () => {} }
+			onRemove = { () => {} }
+			onResolve = { () => {} }
+		/>);
+
+		expect(screen.getByText('Reading list')).toBeTruthy();
+	});
+
+	it('keeps the whole name when the file has no extension', () => {
+		render(<MemberRow
+			clusterId = 'a'
+			count = { 1 }
+			index = { 0 }
+			onDragOut = { () => {} }
+			onMove = { () => {} }
+			path = 'Notes/README'
+			exists = { true }
+			onOpen = { () => {} }
+			onRemove = { () => {} }
+			onResolve = { () => {} }
+		/>);
+
+		expect(screen.getByText('README')).toBeTruthy();
+	});
+
+	it('shows the full path as the title of a present file', () => {
+		render(<MemberRow
+			clusterId = 'a'
+			count = { 1 }
+			index = { 0 }
+			onDragOut = { () => {} }
+			onMove = { () => {} }
+			path = 'Notes/a.md'
+			exists = { true }
+			onOpen = { () => {} }
+			onRemove = { () => {} }
+			onResolve = { () => {} }
+		/>);
+
+		expect(screen.getByText('a').getAttribute('title')).toBe('Notes/a.md');
+	});
+
+	it('marks a missing file as unresolved and says so in its title', () => {
+		const { container } = render(<MemberRow
+			clusterId = 'a'
+			count = { 1 }
+			index = { 0 }
+			onDragOut = { () => {} }
+			onMove = { () => {} }
+			path = 'Notes/a.md'
+			exists = { false }
+			onOpen = { () => {} }
+			onRemove = { () => {} }
+			onResolve = { () => {} }
+		/>);
+
+		expect([
+			container.querySelector('.is-unresolved') !== null,
+			screen.getByText('a').getAttribute('title'),
+		]).toEqual([
+			true,
+			'Notes/a.md (file not found)'
+		]);
+	});
+
+	it('does not mark a present file as unresolved', () => {
+		const { container } = render(<MemberRow
+			clusterId = 'a'
+			count = { 1 }
+			index = { 0 }
+			onDragOut = { () => {} }
+			onMove = { () => {} }
+			path = 'a.md'
+			exists = { true }
+			onOpen = { () => {} }
+			onRemove = { () => {} }
+			onResolve = { () => {} }
+		/>);
+
+		expect(container.querySelector('.is-unresolved')).toBeNull();
+	});
+
+	it('opens the member when the title is clicked', () => {
+		const onOpen = vi.fn();
+		render(<MemberRow
+			clusterId = 'a'
+			count = { 1 }
+			index = { 0 }
+			onDragOut = { () => {} }
+			onMove = { () => {} }
+			path = 'a.md'
+			exists = { true }
+			onOpen = { onOpen }
+			onRemove = { () => {} }
+			onResolve = { () => {} }
+		/>);
+
+		fireEvent.click(screen.getByText('a'));
+
+		expect(onOpen).toHaveBeenCalledTimes(1);
+	});
+
+	it('removes the member when the minus button is clicked, without opening it', () => {
+		const onOpen = vi.fn();
+		const onRemove = vi.fn();
+		render(<MemberRow
+			clusterId = 'a'
+			count = { 1 }
+			index = { 0 }
+			onDragOut = { () => {} }
+			onMove = { () => {} }
+			path = 'a.md'
+			exists = { true }
+			onOpen = { onOpen }
+			onRemove = { onRemove }
+			onResolve = { () => {} }
+		/>);
+
+		fireEvent.click(screen.getByLabelText('Remove from cluster'));
+
+		expect([
+			onRemove.mock.calls.length,
+			onOpen.mock.calls.length
+		]).toEqual([
+			1,
+			0
+		]);
+	});
+
+	it('removes a missing member the same way', () => {
+		const onRemove = vi.fn();
+		render(<MemberRow
+			clusterId = 'a'
+			count = { 1 }
+			index = { 0 }
+			onDragOut = { () => {} }
+			onMove = { () => {} }
+			path = 'a.md'
+			exists = { false }
+			onOpen = { () => {} }
+			onRemove = { onRemove }
+			onResolve = { () => {} }
+		/>);
+
+		fireEvent.click(screen.getByLabelText('Remove from cluster'));
+
+		expect(onRemove).toHaveBeenCalledTimes(1);
+	});
+
+	/**
+	 * Renders a row at `index` of `count` members.
+	 *
+	 * @param index - Position of the member.
+	 * @param count - Number of members in the Cluster.
+	 * @param onMove - Called when the member is moved.
+	 * @returns The row element.
+	 */
+	function renderMovableRow(
+		index: number,
+		count: number,
+		onMove: (
+			fromIndex: number,
+			toIndex: number
+		) => void
+	): HTMLElement {
+		const { container } = render(<MemberRow
+			clusterId = 'a'
+			count = { count }
+			index = { index }
+			path = 'x.md'
+			exists = { true }
+			onDragOut = { () => {} }
+			onMove = { onMove }
+			onOpen = { () => {} }
+			onRemove = { () => {} }
+			onResolve = { () => {} }
+		/>);
+		return container.querySelector('.tabcandy-member-row') as HTMLElement;
+	}
+
+	it('is draggable', () => {
+		const row = renderMovableRow(
+			0,
+			1,
+			() => {}
+		);
+
+		expect(row.getAttribute('draggable')).toBe('true');
+	});
+
+	it('moves a member dropped from another position in the same Cluster', () => {
+		const onMove = vi.fn();
+		const row = renderMovableRow(
+			2,
+			3,
+			onMove
+		);
+		const dataTransfer = buildDataTransfer();
+		dataTransfer.setData(
+			'application/x-tabcandy-member',
+			JSON.stringify({
+				clusterId: 'a',
+				index: 0
+			})
+		);
+
+		fireEvent.drop(
+			row,
+			{ dataTransfer }
+		);
+
+		expect(onMove).toHaveBeenCalledWith(
+			0,
+			2
+		);
+	});
+
+	it('ignores a member dragged from another Cluster', () => {
+		const onMove = vi.fn();
+		const row = renderMovableRow(
+			1,
+			3,
+			onMove
+		);
+		const dataTransfer = buildDataTransfer();
+		dataTransfer.setData(
+			'application/x-tabcandy-member',
+			JSON.stringify({
+				clusterId: 'b',
+				index: 0
+			})
+		);
+
+		fireEvent.drop(
+			row,
+			{ dataTransfer }
+		);
+
+		expect(onMove).not.toHaveBeenCalled();
+	});
+
+	it('ignores a drop that is not a member', () => {
+		const onMove = vi.fn();
+		const row = renderMovableRow(
+			1,
+			3,
+			onMove
+		);
+
+		fireEvent.drop(
+			row,
+			{ dataTransfer: buildDataTransfer() }
+		);
+
+		expect(onMove).not.toHaveBeenCalled();
+	});
+
+	it('describes itself on drag start', () => {
+		const row = renderMovableRow(
+			1,
+			3,
+			() => {}
+		);
+		const dataTransfer = buildDataTransfer();
+
+		fireEvent.dragStart(
+			row,
+			{ dataTransfer }
+		);
+
+		expect(JSON.parse(dataTransfer.getData('application/x-tabcandy-member'))).toEqual({
+			clusterId: 'a',
+			index: 1
+		});
+	});
+
+	it('offers Move up and Move down from the middle of the list', () => {
+		const onMove = vi.fn();
+		const menus = captureMenus();
+		const row = renderMovableRow(
+			1,
+			3,
+			onMove
+		);
+
+		fireEvent.contextMenu(row);
+		const items = menus[0].menuItems__;
+		items[0].onClick__?.(new MouseEvent('click'));
+		items[1].onClick__?.(new MouseEvent('click'));
+
+		expect([
+			items.map((item) => item.title__),
+			onMove.mock.calls
+		]).toEqual([
+			[
+				'Move up',
+				'Move down'
+			],
+			[
+				[
+					1,
+					0
+				],
+				[
+					1,
+					2
+				]
+			]
+		]);
+	});
+
+	it('offers only Move down on the first row and only Move up on the last', () => {
+		const menus = captureMenus();
+		const first = renderMovableRow(
+			0,
+			2,
+			() => {}
+		);
+		fireEvent.contextMenu(first);
+		cleanup();
+		const last = renderMovableRow(
+			1,
+			2,
+			() => {}
+		);
+		fireEvent.contextMenu(last);
+
+		expect(menus.map((menu) => menu.menuItems__.map((item) => item.title__))).toEqual([
+			['Move down'],
+			['Move up']
+		]);
 	});
 });
