@@ -468,6 +468,37 @@ describe('useOverlayContrast', () => {
 		expect(result.current).toBe(DEFAULT_OVERLAY_COLOR);
 		expect(store.get().overlayTextContrastCache['Backgrounds/sunset.png'].mtime).toBe(mtime);
 	});
+
+	it('sets no override and caches nothing when the background can\'t be read', async () => {
+		const app = createConfiguredApp({ files: { 'Backgrounds/sunset.png': '' } });
+		vi.spyOn(
+			app.vault,
+			'readBinary'
+		).mockRejectedValue(new Error('gone'));
+		const warn = vi.spyOn(
+			console,
+			'warn'
+		).mockImplementation(() => {});
+		const store = buildStore({
+			autoContrastOverlayText: true,
+			backgroundTheme: BackgroundTheme.CUSTOM,
+			customBackground: 'Backgrounds/sunset.png',
+		});
+
+		const { result } = renderHook(() =>
+			useOverlayContrast(
+				app,
+				store,
+				store.get(),
+				'app://local/Backgrounds/sunset.png'
+			));
+		await act(async () => {});
+
+		expect(result.current).toBeNull();
+		expect(store.get().overlayTextContrastCache).toEqual({});
+		expect(warn).toHaveBeenCalledTimes(1);
+		warn.mockRestore();
+	});
 });
 
 describe('useVaultRevision', () => {

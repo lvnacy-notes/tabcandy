@@ -39,7 +39,7 @@ const getBookmarkItems = (app: App | undefined): BookmarkItem[] => {
  * @returns True when `item` is a file bookmark with a path.
  */
 const isBookmarkFileItem = (item: BookmarkItem): item is BookmarkFileItem =>
-	item.type === 'file' && typeof (item as BookmarkFileItem).path === 'string';
+	item?.type === 'file' && typeof (item as BookmarkFileItem).path === 'string';
 
 /**
  * Narrows an entry to a group.
@@ -48,7 +48,7 @@ const isBookmarkFileItem = (item: BookmarkItem): item is BookmarkFileItem =>
  * @returns True when `item` is a group with an item list.
  */
 const isBookmarkGroupItem = (item: BookmarkItem): item is BookmarkGroupItem =>
-	item.type === 'group' && Array.isArray((item as BookmarkGroupItem).items);
+	item?.type === 'group' && Array.isArray((item as BookmarkGroupItem).items);
 
 /**
  * Collects every file bookmark, descending into groups.

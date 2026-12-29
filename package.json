@@ -1,23 +1,22 @@
 {
 	"name": "tabcandy",
-	"version": "1.3.1",
+	"version": "2.0.0",
 	"description": "A plugin for Obsidian. Create customizable new tab views with backgrounds, quotes, search, and more.",
 	"main": "dist/main.js",
 	"type": "module",
-	"packageManager": "pnpm@12.6.0",
+	"packageManager": "pnpm@12.31.0",
 	"engines": {
 		"node": ">=24"
 	},
 	"scripts": {
-		"dev": "node esbuild.config.js",
-		"typecheck": "tsc --noEmit --skipLibCheck",
-		"typecheck:fast": "tsgo --noEmit --skipLibCheck",
+		"build": "pnpm run typecheck && node esbuild.config.js production",
+		"everything": "pnpm lint && pnpm typecheck:fast && pnpm test && pnpm build",
 		"lint": "eslint .",
 		"test": "vitest run",
 		"test:coverage": "vitest run --coverage",
 		"test:ratchet": "pnpm test:coverage && node .coverage/check-coverage-ratchet.js",
-		"build": "pnpm run typecheck && node esbuild.config.js production",
-		"version": "node version-bump.js && git add manifest.json versions.json"
+		"typecheck": "tsc --noEmit --skipLibCheck",
+		"typecheck:fast": "tsgo --noEmit --skipLibCheck"
 	},
 	"keywords": [],
 	"author": "LVNACY",

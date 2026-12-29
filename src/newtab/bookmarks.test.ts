@@ -318,6 +318,57 @@ describe('getBookmarks', () => {
 
 		expect(result.map((file) => file.path)).toEqual(['Notes/nested.md']);
 	});
+
+	it('skips a group with no item list and still returns the other bookmarks', () => {
+		const app = withEmptyPrivateRegistries(createConfiguredApp({ files: { 'Notes/one.md': '' } }));
+		setInternalPluginsRegistry(
+			app,
+			{ bookmarks: {
+				enabled: true,
+				instance: { items: [
+					{
+						type: 'group',
+						title: 'Broken'
+					},
+					{
+						type: 'file',
+						path: 'Notes/one.md'
+					}
+				] },
+			} }
+		);
+
+		const result = getBookmarks(
+			app,
+			buildSettings()
+		);
+
+		expect(result.map((file) => file.path)).toEqual(['Notes/one.md']);
+	});
+
+	it('skips a null entry and still returns the other bookmarks', () => {
+		const app = withEmptyPrivateRegistries(createConfiguredApp({ files: { 'Notes/one.md': '' } }));
+		setInternalPluginsRegistry(
+			app,
+			{ bookmarks: {
+				enabled: true,
+				instance: { items: [
+					null,
+					{
+						type: 'file',
+						path: 'Notes/one.md'
+					}
+				] },
+			} }
+		);
+
+		const result = getBookmarks(
+			app,
+			buildSettings()
+		);
+
+		expect(result.map((file) => file.path)).toEqual(['Notes/one.md']);
+	});
 });
 
 describe('getBookmarkGroups', () => {

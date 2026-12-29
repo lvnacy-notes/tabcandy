@@ -74,9 +74,9 @@ export async function checkForPluginUpdates(): Promise<void> {
 
 	if (localVersion?.includes('beta')) {
 		if (betaVersion && localVersion !== betaVersion) {
-			new Notice('There is a beta update available for the Tab Candy plugin. Please update to to the latest version to get the latest features!');
+			new Notice('There is a beta update available for the Tab Candy plugin. Please update to the latest version to get the latest features!');
 		}
 	} else if (stableVersion && localVersion !== stableVersion) {
-		new Notice('There is an update available for the Tab Candy plugin. Please update to to the latest version to get the latest features!');
+		new Notice('There is an update available for the Tab Candy plugin. Please update to the latest version to get the latest features!');
 	}
 }
